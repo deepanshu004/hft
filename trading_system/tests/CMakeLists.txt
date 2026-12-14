@@ -9,3 +9,5 @@ endfunction()
 
 trading_system_test(order_book_test)
 trading_system_test(market_data_handler_test)
+trading_system_test(strategy_engine_test)
+trading_system_test(portfolio_manager_test)
