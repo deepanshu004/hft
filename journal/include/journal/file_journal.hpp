@@ -6,9 +6,10 @@
 
 namespace brindco {
 
-// A file-backed append-only journal. Records are length-framed; sync() issues a real
-// durability barrier (F_FULLFSYNC on macOS, fsync elsewhere). replay() reconstructs the
-// record stream in order, which is how the engine rebuilds state on restart.
+// A synchronous file-backed journal. append() writes immediately; wait_durable() issues a
+// full durability barrier (F_FULLFSYNC on macOS = flush to the platter). This is the
+// correctness-first baseline: strongest durability, slowest. replay() reconstructs the record
+// stream in order, which is how the engine rebuilds state on restart.
 class FileJournal final : public Journal {
  public:
   explicit FileJournal(std::string path);
@@ -17,8 +18,8 @@ class FileJournal final : public Journal {
   FileJournal(const FileJournal&) = delete;
   FileJournal& operator=(const FileJournal&) = delete;
 
-  void append(const JournalRecord& rec) override;
-  void sync() override;
+  std::uint64_t append(const JournalRecord& rec) override;
+  void wait_durable(std::uint64_t seq) override;
 
   // Replay every record in the file, in write order.
   static void replay(const std::string& path,
@@ -26,6 +27,7 @@ class FileJournal final : public Journal {
 
  private:
   int fd_ = -1;
+  std::uint64_t write_seq_ = 0;
   std::string path_;
 };
 

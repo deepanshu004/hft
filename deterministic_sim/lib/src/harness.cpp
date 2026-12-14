@@ -11,7 +11,11 @@ Harness::Harness(HarnessConfig cfg) : cfg_(std::move(cfg)), gen_(cfg_.stream) {
   gen_.generate([this](const proto::MdMessage& m) { stream_.push_back(m); });
   opportunities_ = gen_.opportunities();
 
-  journal_ = std::make_unique<FileJournal>(cfg_.journal_path);
+  if (cfg_.async_journal) {
+    journal_ = std::make_unique<AsyncJournal>(cfg_.journal_path);  // L1: group commit
+  } else {
+    journal_ = std::make_unique<FileJournal>(cfg_.journal_path);   // baseline: sync F_FULLFSYNC
+  }
   link_ = std::make_unique<InProcessExchangeLink>(exchange_);
   engine_ = std::make_unique<TradingEngine>(cfg_.engine, *link_, *journal_, clock_);
   link_->set_engine(engine_.get());

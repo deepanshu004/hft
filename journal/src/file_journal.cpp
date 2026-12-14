@@ -58,7 +58,7 @@ FileJournal::~FileJournal() {
   if (fd_ >= 0) ::close(fd_);
 }
 
-void FileJournal::append(const JournalRecord& rec) {
+std::uint64_t FileJournal::append(const JournalRecord& rec) {
   std::array<std::byte, kHeaderSize> hdr{};
   const std::uint64_t seq = rec.seq;
   const std::int64_t ts = rec.timestamp_ns;
@@ -72,11 +72,13 @@ void FileJournal::append(const JournalRecord& rec) {
 
   write_all(fd_, hdr.data(), hdr.size());
   if (len > 0) write_all(fd_, rec.payload.data(), len);
+  return ++write_seq_;
 }
 
-void FileJournal::sync() {
+void FileJournal::wait_durable(std::uint64_t /*seq*/) {
+  // Synchronous: a single barrier makes everything written so far durable.
 #ifdef F_FULLFSYNC
-  (void)::fcntl(fd_, F_FULLFSYNC);  // true durability on macOS
+  (void)::fcntl(fd_, F_FULLFSYNC);  // flush to the platter (survives power loss)
 #else
   (void)::fsync(fd_);
 #endif

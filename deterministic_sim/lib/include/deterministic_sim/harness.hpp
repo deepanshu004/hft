@@ -8,7 +8,9 @@
 #include <deterministic_sim/inprocess_exchange_link.hpp>
 #include <exchange_simulator/matching_engine.hpp>
 #include <exchange_simulator/stream_generator.hpp>
+#include <journal/async_journal.hpp>
 #include <journal/file_journal.hpp>
+#include <journal/journal.hpp>
 #include <shared/protocol/messages.hpp>
 #include <shared/time/clock.hpp>
 #include <trading_system/trading_engine.hpp>
@@ -22,6 +24,7 @@ struct HarnessConfig {
   double feed_drop_prob = 0.0;        // packet loss on the engine's market-data feed
   std::uint64_t feed_fault_seed = 1;
   bool measure_latency = false;       // enable per-stage tick-to-trade timing (5.5)
+  bool async_journal = false;         // L1: group-commit background journal instead of sync fsync
 };
 
 struct RunResult {
@@ -61,7 +64,7 @@ class Harness {
   std::vector<sim::Opportunity> opportunities_;
   sim::MatchingEngine exchange_;
   SimClock clock_{Timestamp{0}};
-  std::unique_ptr<FileJournal> journal_;
+  std::unique_ptr<Journal> journal_;
   std::unique_ptr<InProcessExchangeLink> link_;
   std::unique_ptr<TradingEngine> engine_;
 };

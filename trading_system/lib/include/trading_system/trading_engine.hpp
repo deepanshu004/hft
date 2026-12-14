@@ -72,8 +72,8 @@ class TradingEngine {
   void on_exec_report(const proto::ReportMessage& r);
   std::optional<Price> mid_of(InstrumentId id);
   EngineEvent order_event(EventType t, ClOrdId id, const OrderIntent& in, Timestamp now) const;
-  void journal_event(const EngineEvent& ev, bool durable);
-  void apply_event(const EngineEvent& ev);  // replay path
+  std::uint64_t journal_event(const EngineEvent& ev);  // append-only; returns durability seq
+  void apply_event(const EngineEvent& ev);             // replay path
 
   EngineConfig cfg_;
   ExchangeLink& link_;

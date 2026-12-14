@@ -1,5 +1,7 @@
 #include <trading_system/trading_engine.hpp>
 
+#include <array>
+#include <cstdint>
 #include <cstring>
 #include <utility>
 
@@ -56,10 +58,17 @@ void TradingEngine::on_market_data(const proto::MdMessage& m) {
 void TradingEngine::on_signal(const Signal& sig) {
   const Timestamp now = clock_.now();
   const bool timing = timers_.enabled;
+
+  // Pass 1: create, risk-check, and append OrderSent for every leg that is admitted — but do
+  // NOT send yet. We collect the legs to send and the highest durability seq across them.
+  std::array<ClOrdId, 2> to_send{};
+  std::size_t n_send = 0;
+  std::uint64_t barrier_seq = 0;
+
   for (const auto& leg : sig.legs) {
     const OrderIntent intent{leg.instrument, leg.side, leg.price, leg.qty};
     const ClOrdId id = oms_.create(intent, now);
-    journal_event(order_event(EventType::OrderCreated, id, intent, now), false);
+    journal_event(order_event(EventType::OrderCreated, id, intent, now));
 
     const auto ref = mid_of(leg.instrument);
     const Qty pos = portfolio_.position(leg.instrument);
@@ -73,28 +82,35 @@ void TradingEngine::on_signal(const Signal& sig) {
       oms_.mark_rejected(id, reason);
       EngineEvent ev = order_event(EventType::OrderRiskRejected, id, intent, now);
       ev.reason = reason;
-      journal_event(ev, false);
+      journal_event(ev);
       continue;
     }
     if (kill_.armed()) {
       oms_.mark_rejected(id, kKillReason);
       EngineEvent ev = order_event(EventType::OrderRiskRejected, id, intent, now);
       ev.reason = kKillReason;
-      journal_event(ev, false);
+      journal_event(ev);
       continue;
     }
 
-    // Write-ahead: OrderSent is durable BEFORE the order leaves the gateway.
-    const std::uint64_t j0 = timing ? mono_ns() : 0;
-    journal_event(order_event(EventType::OrderSent, id, intent, now), /*durable=*/true);
-    const std::uint64_t j1 = timing ? mono_ns() : 0;
+    const std::uint64_t jseq = journal_event(order_event(EventType::OrderSent, id, intent, now));
     oms_.mark_sent(id);
     recovery_.note_sent(id);
-    if (const Order* o = oms_.get(id)) gateway_.submit(*o, link_);
-    const std::uint64_t s1 = timing ? mono_ns() : 0;
-    if (timing) {
-      timers_.journal_write.record(j1 - j0);
-      timers_.order_send.record(s1 - j1);
+    to_send[n_send++] = id;
+    if (jseq > barrier_seq) barrier_seq = jseq;
+  }
+
+  // One durability barrier for the whole tick (group commit), THEN send every admitted leg.
+  if (n_send > 0) {
+    const std::uint64_t j0 = timing ? mono_ns() : 0;
+    journal_.wait_durable(barrier_seq);  // write-ahead: durable before any order leaves
+    const std::uint64_t j1 = timing ? mono_ns() : 0;
+    if (timing) timers_.journal_write.record(j1 - j0);
+    for (std::size_t i = 0; i < n_send; ++i) {
+      const std::uint64_t s0 = timing ? mono_ns() : 0;
+      if (const Order* o = oms_.get(to_send[i])) gateway_.submit(*o, link_);
+      const std::uint64_t s1 = timing ? mono_ns() : 0;
+      if (timing) timers_.order_send.record(s1 - s0);
     }
   }
   if (timing) timers_.tick_to_trade.record(mono_ns() - tick_start_ns_);
@@ -121,7 +137,7 @@ void TradingEngine::on_exec_report(const proto::ReportMessage& r) {
       ev.type = EventType::OrderAcked;
       ev.exch_order = r.exch_order.value;
       recovery_.note_terminal(r.clordid);  // confirmed at the exchange
-      journal_event(ev, false);
+      journal_event(ev);
       break;
     case proto::ReportType::PartialFill:
     case proto::ReportType::Fill:
@@ -130,17 +146,17 @@ void TradingEngine::on_exec_report(const proto::ReportMessage& r) {
       ev.price = r.fill_price.paise;
       ev.qty = r.fill_qty.value;
       if (r.type == proto::ReportType::Fill) recovery_.note_terminal(r.clordid);
-      journal_event(ev, false);
+      journal_event(ev);
       break;
     case proto::ReportType::Canceled:
       ev.type = EventType::OrderCanceled;
       recovery_.note_terminal(r.clordid);
-      journal_event(ev, false);
+      journal_event(ev);
       break;
     case proto::ReportType::Reject:
       ev.type = EventType::OrderRejectedByExchange;
       recovery_.note_terminal(r.clordid);
-      journal_event(ev, false);
+      journal_event(ev);
       break;
   }
 }
@@ -160,7 +176,7 @@ void TradingEngine::arm_kill() {
   EngineEvent ev{};
   ev.type = EventType::KillActivated;
   ev.ts = clock_.now().ns;
-  journal_event(ev, /*durable=*/true);
+  journal_.wait_durable(journal_event(ev));  // the kill must be durable before we act on it
   for (const ClOrdId id : oms_.open_orders()) {
     if (const Order* o = oms_.get(id)) gateway_.cancel(*o, link_);
   }
@@ -172,7 +188,7 @@ void TradingEngine::disarm_kill() {
   EngineEvent ev{};
   ev.type = EventType::KillDeactivated;
   ev.ts = clock_.now().ns;
-  journal_event(ev, /*durable=*/true);
+  journal_event(ev);
 }
 
 std::optional<Price> TradingEngine::mid_of(InstrumentId id) {
@@ -196,15 +212,14 @@ EngineEvent TradingEngine::order_event(EventType t, ClOrdId id, const OrderInten
   return ev;
 }
 
-void TradingEngine::journal_event(const EngineEvent& ev, bool durable) {
+std::uint64_t TradingEngine::journal_event(const EngineEvent& ev) {
   JournalRecord rec{};
   rec.seq = event_seq_++;
   rec.timestamp_ns = ev.ts;
   rec.type = static_cast<std::uint16_t>(ev.type);
   rec.payload.resize(sizeof(EngineEvent));
   std::memcpy(rec.payload.data(), &ev, sizeof(EngineEvent));
-  journal_.append(rec);
-  if (durable) journal_.sync();
+  return journal_.append(rec);
 }
 
 void TradingEngine::recover_from(const std::string& journal_path) {
