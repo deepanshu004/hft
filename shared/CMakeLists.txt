@@ -30,3 +30,7 @@ add_library(brindco::shared_codec ALIAS shared_codec)
 add_library(shared_testing INTERFACE)
 target_include_directories(shared_testing INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/testing/include)
 add_library(brindco::shared_testing ALIAS shared_testing)
+
+add_library(shared_config INTERFACE)
+target_include_directories(shared_config INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/config/include)
+add_library(brindco::shared_config ALIAS shared_config)
