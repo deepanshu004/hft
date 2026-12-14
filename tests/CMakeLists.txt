@@ -20,3 +20,14 @@ endfunction()
 brindco_test(smoke_test)
 brindco_test(histogram_test)
 brindco_test(journal_test)
+
+# Cross-app scenario tests link more than one app library (apps never link each other;
+# tests may). Reconstruction: the engine, fed the generated stream, rebuilds the book.
+add_executable(reconstruction_test reconstruction_test.cpp)
+target_link_libraries(reconstruction_test PRIVATE
+  brindco::exchange_simulator
+  brindco::trading_system
+  brindco::shared_codec
+  brindco::shared_testing
+  brindco_flags)
+add_test(NAME reconstruction_test COMMAND reconstruction_test)

@@ -57,6 +57,10 @@ class StreamGenerator {
   const Stats& stats() const { return stats_; }
   bool books_valid() const { return stock_book_.verify() && future_book_.verify(); }
 
+  // Final book state after generate() — used to cross-check engine reconstruction.
+  const RestingBook& stock_book() const { return stock_book_; }
+  const RestingBook& future_book() const { return future_book_; }
+
  private:
   // A pending future-book operation, emitted over subsequent iterations.
   struct FutureOp {
