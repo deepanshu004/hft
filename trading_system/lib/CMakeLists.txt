@@ -19,6 +19,7 @@ target_link_libraries(trading_system
     brindco::shared_config
     brindco::shared_time
     brindco::journal
+    brindco::telemetry
   PRIVATE
     brindco_flags)
 add_library(brindco::trading_system ALIAS trading_system)

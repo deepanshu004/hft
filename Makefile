@@ -7,7 +7,7 @@
 #   make asan       build + test with AddressSanitizer + UBSan
 #   make clean      remove the build tree
 
-.PHONY: all configure build test debug asan clean
+.PHONY: all configure build test bench sim debug asan clean
 
 all: build
 
@@ -19,6 +19,12 @@ build: configure
 
 test: build
 	ctest --preset release
+
+bench: build
+	./build/release/benchmarks/latency_bench
+
+sim: build
+	./build/release/deterministic_sim/app/deterministic_sim
 
 debug:
 	cmake --preset debug

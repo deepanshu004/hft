@@ -10,6 +10,7 @@
 #include <shared/protocol/messages.hpp>
 #include <shared/time/clock.hpp>
 #include <shared/types/ids.hpp>
+#include <telemetry/stage_timers.hpp>
 #include <trading_system/engine_event.hpp>
 #include <trading_system/kill_switch.hpp>
 #include <trading_system/market_data_handler.hpp>
@@ -52,6 +53,13 @@ class TradingEngine {
 
   void recover_from(const std::string& journal_path);  // rebuild projections from the log
 
+  // Latency instrumentation (5.5). Off by default — the production path pays only a bool check.
+  void enable_latency_timing(bool on) {
+    timers_.enabled = on;
+    if (on) timers_.reserve(1u << 20);
+  }
+  StageTimers& stage_timers() { return timers_; }
+
   // Accessors for tests / reporting.
   const OrderManager& oms() const { return oms_; }
   const PortfolioManager& portfolio() const { return portfolio_; }
@@ -85,6 +93,9 @@ class TradingEngine {
   std::deque<proto::ReportMessage> report_q_;
   std::unordered_set<std::uint64_t> seen_exec_;  // de-dup execution reports by ExecID
   std::uint64_t event_seq_ = 0;
+
+  StageTimers timers_;
+  std::uint64_t tick_start_ns_ = 0;  // tick-received timestamp, for tick-to-trade
 };
 
 }  // namespace brindco

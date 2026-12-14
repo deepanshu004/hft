@@ -15,6 +15,7 @@ Harness::Harness(HarnessConfig cfg) : cfg_(std::move(cfg)), gen_(cfg_.stream) {
   link_ = std::make_unique<InProcessExchangeLink>(exchange_);
   engine_ = std::make_unique<TradingEngine>(cfg_.engine, *link_, *journal_, clock_);
   link_->set_engine(engine_.get());
+  if (cfg_.measure_latency) engine_->enable_latency_timing(true);
 }
 
 void Harness::deliver(const proto::MdMessage& m) {

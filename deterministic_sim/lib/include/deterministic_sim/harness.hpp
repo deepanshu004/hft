@@ -21,6 +21,7 @@ struct HarnessConfig {
   std::string journal_path = "deterministic_sim.journal";
   double feed_drop_prob = 0.0;        // packet loss on the engine's market-data feed
   std::uint64_t feed_fault_seed = 1;
+  bool measure_latency = false;       // enable per-stage tick-to-trade timing (5.5)
 };
 
 struct RunResult {

@@ -25,13 +25,29 @@ TradingEngine::TradingEngine(EngineConfig cfg, ExchangeLink& link, Journal& jour
 }
 
 void TradingEngine::on_market_data(const proto::MdMessage& m) {
+  const bool timing = timers_.enabled;
+  const std::uint64_t t0 = timing ? mono_ns() : 0;
+
   const auto d = mdh_.on_message(m);
   if (d.status == MarketDataHandler::Status::Duplicate) return;  // drop stale/duplicate ticks
+  const std::uint64_t t1 = timing ? mono_ns() : 0;
+
   // A gap is healed by retransmission at the driver level (Driver 1) / via TCP 2 (Driver 2);
   // here we apply what arrived.
   books_[m.instrument.value].apply(d.msg);
+  const std::uint64_t t2 = timing ? mono_ns() : 0;
 
-  if (const auto sig = strategy_.evaluate(books_[cfg_.stock.value], books_[cfg_.future.value])) {
+  const auto sig = strategy_.evaluate(books_[cfg_.stock.value], books_[cfg_.future.value]);
+  const std::uint64_t t3 = timing ? mono_ns() : 0;
+
+  if (timing) {
+    timers_.feed_decode.record(t1 - t0);
+    timers_.book_update.record(t2 - t1);
+    timers_.strategy.record(t3 - t2);
+  }
+
+  if (sig) {
+    tick_start_ns_ = t0;
     on_signal(*sig);
   }
   pump();
@@ -39,6 +55,7 @@ void TradingEngine::on_market_data(const proto::MdMessage& m) {
 
 void TradingEngine::on_signal(const Signal& sig) {
   const Timestamp now = clock_.now();
+  const bool timing = timers_.enabled;
   for (const auto& leg : sig.legs) {
     const OrderIntent intent{leg.instrument, leg.side, leg.price, leg.qty};
     const ClOrdId id = oms_.create(intent, now);
@@ -46,7 +63,11 @@ void TradingEngine::on_signal(const Signal& sig) {
 
     const auto ref = mid_of(leg.instrument);
     const Qty pos = portfolio_.position(leg.instrument);
+    const std::uint64_t r0 = timing ? mono_ns() : 0;
     const auto verdict = risk_.check(intent, pos, ref, now);
+    const std::uint64_t r1 = timing ? mono_ns() : 0;
+    if (timing) timers_.risk.record(r1 - r0);
+
     if (!verdict) {
       const auto reason = static_cast<std::uint8_t>(verdict.error());
       oms_.mark_rejected(id, reason);
@@ -64,11 +85,19 @@ void TradingEngine::on_signal(const Signal& sig) {
     }
 
     // Write-ahead: OrderSent is durable BEFORE the order leaves the gateway.
+    const std::uint64_t j0 = timing ? mono_ns() : 0;
     journal_event(order_event(EventType::OrderSent, id, intent, now), /*durable=*/true);
+    const std::uint64_t j1 = timing ? mono_ns() : 0;
     oms_.mark_sent(id);
     recovery_.note_sent(id);
     if (const Order* o = oms_.get(id)) gateway_.submit(*o, link_);
+    const std::uint64_t s1 = timing ? mono_ns() : 0;
+    if (timing) {
+      timers_.journal_write.record(j1 - j0);
+      timers_.order_send.record(s1 - j1);
+    }
   }
+  if (timing) timers_.tick_to_trade.record(mono_ns() - tick_start_ns_);
 }
 
 void TradingEngine::on_exec_report(const proto::ReportMessage& r) {
