@@ -26,7 +26,10 @@ constexpr std::uint16_t kQueryPort = 59803;  // TCP 2 query / retransmit
 
 int main(int argc, char** argv) {
   std::signal(SIGPIPE, SIG_IGN);  // writing to a closed peer returns EPIPE, not a fatal signal
+  // Usage: exchange_server [num_messages] [paced]
+  //   paced != 0 -> replay at the stream's own timestamps (100k/s burst for 5s, then 20k/s).
   const std::size_t n = (argc > 1) ? static_cast<std::size_t>(std::atoll(argv[1])) : 20000;
+  const bool paced = (argc > 2) && std::atoll(argv[2]) != 0;
 
   sim::StreamSpec spec;
   spec.total_messages = n;
@@ -53,7 +56,8 @@ int main(int argc, char** argv) {
     return 1;
   }
   net::UdpSender md_pub("127.0.0.1", kMdPort);
-  std::fprintf(stderr, "[exchange] EMSX connected; publishing %zu messages (gap %llu..%llu)\n", n,
+  std::fprintf(stderr, "[exchange] EMSX connected; publishing %zu messages %s (gap %llu..%llu)\n", n,
+               paced ? "PACED (100k/s burst 5s, then 20k/s 25s)" : "at full speed",
                static_cast<unsigned long long>(gap_from), static_cast<unsigned long long>(gap_to));
 
   wire::FrameParser order_parser;
@@ -104,21 +108,51 @@ int main(int argc, char** argv) {
     }
   };
 
-  for (std::size_t i = 0; i < stream.size(); ++i) {
+  auto publish_one = [&](std::size_t i) {
     const proto::MdMessage& m = stream[i];
-    exch.apply_md(m);
-    const bool drop = (m.seq.value >= gap_from && m.seq.value <= gap_to);
-    if (!drop) {
-      std::vector<std::byte> dg;
-      wire::append_frame(dg, wire::Type::MarketData, m);
-      md_pub.send(dg.data(), dg.size());
-    } else {
+    exch.apply_md(m);  // the exchange's book stays complete regardless of UDP loss
+    if (m.seq.value >= gap_from && m.seq.value <= gap_to) {
       ++dropped;
+      return;
     }
-    if ((i & 255) == 0) {
+    std::vector<std::byte> dg;
+    wire::append_frame(dg, wire::Type::MarketData, m);
+    md_pub.send(dg.data(), dg.size());
+  };
+
+  if (paced) {
+    // Replay at the stream's own timestamps. The timestamps already encode the spec: the
+    // first 500k messages span 5s (100k/s), the next 500k span 25s (20k/s). We publish in
+    // small time slices to hit the aggregate rate without a per-message sleep.
+    const auto start = std::chrono::steady_clock::now();
+    const std::int64_t t0 = stream.empty() ? 0 : stream.front().exch_ts_ns;
+    std::size_t i = 0;
+    std::int64_t next_report_s = 1;
+    while (i < stream.size()) {
+      const std::int64_t elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                       std::chrono::steady_clock::now() - start)
+                                       .count();
+      while (i < stream.size() && (stream[i].exch_ts_ns - t0) <= elapsed) {
+        publish_one(i);
+        ++i;
+      }
       drain_orders();
       drain_queries();
+      if (elapsed / 1'000'000'000 >= next_report_s) {
+        std::fprintf(stderr, "[exchange] t=%llds  published=%zu/%zu  orders=%zu\n",
+                     static_cast<long long>(next_report_s), i, stream.size(), orders);
+        ++next_report_s;
+      }
       std::this_thread::sleep_for(std::chrono::microseconds(200));
+    }
+  } else {
+    for (std::size_t i = 0; i < stream.size(); ++i) {
+      publish_one(i);
+      if ((i & 255) == 0) {
+        drain_orders();
+        drain_queries();
+        std::this_thread::sleep_for(std::chrono::microseconds(200));
+      }
     }
   }
 

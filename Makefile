@@ -7,7 +7,7 @@
 #   make asan       build + test with AddressSanitizer + UBSan
 #   make clean      remove the build tree
 
-.PHONY: all configure build test bench sim net-demo debug asan clean
+.PHONY: all configure build test bench sim net-demo net-demo-paced debug asan clean
 
 all: build
 
@@ -28,6 +28,9 @@ sim: build
 
 net-demo: build
 	bash scripts/run_net_demo.sh build/release 20000
+
+net-demo-paced: build
+	bash scripts/run_net_demo.sh build/release 1000000 1
 
 debug:
 	cmake --preset debug

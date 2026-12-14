@@ -15,7 +15,7 @@
 #include <thread>
 #include <vector>
 
-#include <journal/file_journal.hpp>
+#include <journal/async_journal.hpp>
 #include <net/net.hpp>
 #include <shared/protocol/wire.hpp>
 #include <shared/time/clock.hpp>
@@ -77,7 +77,7 @@ int main() {
 
   EngineConfig cfg;
   cfg.risk_limits.max_orders_per_sec = 1000000;  // don't throttle the demo
-  FileJournal journal("emsx_client.journal");
+  AsyncJournal journal("emsx_client.journal");    // L1 group-commit: keeps up with the burst
   app::TcpExchangeLink link(order_conn);
   TradingEngine engine(cfg, link, journal, clock);
 

@@ -7,6 +7,7 @@ set -uo pipefail
 
 BUILD="${1:-build/release}"
 N="${2:-20000}"
+PACED="${3:-0}"   # 3rd arg != 0 -> replay at the stream's timestamps (100k/s then 20k/s)
 EX="$BUILD/exchange_simulator/app/exchange_server"
 EMSX="$BUILD/trading_system/app/emsx_client"
 
@@ -15,8 +16,8 @@ if [[ ! -x "$EX" || ! -x "$EMSX" ]]; then
   exit 1
 fi
 
-echo "== Driver 2 networked demo (messages=$N) =="
-"$EX" "$N" &
+echo "== Driver 2 networked demo (messages=$N, paced=$PACED) =="
+"$EX" "$N" "$PACED" &
 EX_PID=$!
 sleep 0.3           # let the exchange bind its listeners
 "$EMSX" &
