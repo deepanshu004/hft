@@ -57,13 +57,14 @@ struct ReportMessage {
 };
 
 // ---- TCP 2: reliable query / snapshot / recovery ----------------------------
-enum class QueryType : std::uint8_t { OrderStatus, Snapshot };
+enum class QueryType : std::uint8_t { OrderStatus, Snapshot, Retransmit };
 
 struct QueryMessage {
   QueryType type{};
   ClOrdId clordid{};        // for OrderStatus: "did this order get through?"
-  ChannelId channel{};      // for Snapshot: which market-data channel
-  SeqNum from_seq{};        // resume point
+  ChannelId channel{};      // for Snapshot/Retransmit: which market-data channel
+  SeqNum from_seq{};        // resume point (inclusive)
+  SeqNum to_seq{};          // for Retransmit: last sequence to resend (inclusive)
 };
 
 }  // namespace brindco::proto

@@ -32,11 +32,14 @@ endif()
 
 enable_testing()
 
+find_package(Threads REQUIRED)
+
 # ---- Workspace members -------------------------------------------------------
 add_subdirectory(third_party)
 add_subdirectory(shared)
 add_subdirectory(telemetry)
 add_subdirectory(journal)
+add_subdirectory(net)
 add_subdirectory(exchange_simulator)
 add_subdirectory(trading_system)
 add_subdirectory(deterministic_sim)

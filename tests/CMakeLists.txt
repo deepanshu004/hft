@@ -20,6 +20,7 @@ endfunction()
 brindco_test(smoke_test)
 brindco_test(histogram_test)
 brindco_test(journal_test)
+brindco_test(wire_test)
 
 # Cross-app scenario tests link more than one app library (apps never link each other;
 # tests may). Reconstruction: the engine, fed the generated stream, rebuilds the book.
@@ -40,3 +41,13 @@ target_link_libraries(engine_pipeline_test PRIVATE
   brindco::shared_testing
   brindco_flags)
 add_test(NAME engine_pipeline_test COMMAND engine_pipeline_test)
+
+# Socket-layer loopback smoke test (needs threads).
+add_executable(net_test net_test.cpp)
+target_link_libraries(net_test PRIVATE
+  brindco::net
+  brindco::shared_protocol
+  brindco::shared_testing
+  Threads::Threads
+  brindco_flags)
+add_test(NAME net_test COMMAND net_test)
