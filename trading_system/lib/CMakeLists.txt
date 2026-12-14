@@ -4,7 +4,11 @@ add_library(trading_system STATIC
   src/strategy_engine.cpp
   src/portfolio_manager.cpp
   src/order_manager.cpp
-  src/risk_manager.cpp)
+  src/risk_manager.cpp
+  src/order_gateway.cpp
+  src/recovery_manager.cpp
+  src/reconciliation.cpp
+  src/trading_engine.cpp)
 target_include_directories(trading_system PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(trading_system
   PUBLIC
@@ -13,6 +17,8 @@ target_link_libraries(trading_system
     brindco::shared_codec
     brindco::shared_instruments
     brindco::shared_config
+    brindco::shared_time
+    brindco::journal
   PRIVATE
     brindco_flags)
 add_library(brindco::trading_system ALIAS trading_system)

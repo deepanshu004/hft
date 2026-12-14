@@ -28,6 +28,8 @@ class OrderManager {
   explicit OrderManager(std::uint64_t first_clordid = 1) : next_clordid_(first_clordid) {}
 
   ClOrdId create(const OrderIntent& intent, Timestamp now);  // -> PendingNew
+  // Recreate an order with an explicit id during journal replay; advances the id counter.
+  void create_with_id(ClOrdId id, const OrderIntent& intent, Timestamp now);
   bool mark_rejected(ClOrdId id, std::uint8_t reason);       // risk reject (terminal)
   bool mark_sent(ClOrdId id);                                // PendingNew -> Sent
   void apply_report(const proto::ReportMessage& r);          // Ack/Fill/Canceled/Reject

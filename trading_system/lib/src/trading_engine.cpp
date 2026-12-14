@@ -1,0 +1,250 @@
+#include <trading_system/trading_engine.hpp>
+
+#include <cstring>
+#include <utility>
+
+#include <journal/file_journal.hpp>
+
+namespace brindco {
+
+namespace {
+constexpr std::uint8_t kKillReason = 255;
+std::uint8_t side_code(Side s) { return s == Side::Buy ? 0u : 1u; }
+Side side_from_code(std::uint8_t c) { return c == 0 ? Side::Buy : Side::Sell; }
+}  // namespace
+
+TradingEngine::TradingEngine(EngineConfig cfg, ExchangeLink& link, Journal& journal, Clock& clock)
+    : cfg_(std::move(cfg)),
+      link_(link),
+      journal_(journal),
+      clock_(clock),
+      strategy_(cfg_.strategy),
+      risk_(cfg_.risk_limits, cfg_.restricted) {
+  books_[cfg_.stock.value];   // ensure both books exist for strategy evaluation
+  books_[cfg_.future.value];
+}
+
+void TradingEngine::on_market_data(const proto::MdMessage& m) {
+  const auto d = mdh_.on_message(m);
+  // Gap-driven recovery is wired in Phase 4; here we apply what arrived.
+  books_[m.instrument.value].apply(d.msg);
+
+  if (const auto sig = strategy_.evaluate(books_[cfg_.stock.value], books_[cfg_.future.value])) {
+    on_signal(*sig);
+  }
+  pump();
+}
+
+void TradingEngine::on_signal(const Signal& sig) {
+  const Timestamp now = clock_.now();
+  for (const auto& leg : sig.legs) {
+    const OrderIntent intent{leg.instrument, leg.side, leg.price, leg.qty};
+    const ClOrdId id = oms_.create(intent, now);
+    journal_event(order_event(EventType::OrderCreated, id, intent, now), false);
+
+    const auto ref = mid_of(leg.instrument);
+    const Qty pos = portfolio_.position(leg.instrument);
+    const auto verdict = risk_.check(intent, pos, ref, now);
+    if (!verdict) {
+      const auto reason = static_cast<std::uint8_t>(verdict.error());
+      oms_.mark_rejected(id, reason);
+      EngineEvent ev = order_event(EventType::OrderRiskRejected, id, intent, now);
+      ev.reason = reason;
+      journal_event(ev, false);
+      continue;
+    }
+    if (kill_.armed()) {
+      oms_.mark_rejected(id, kKillReason);
+      EngineEvent ev = order_event(EventType::OrderRiskRejected, id, intent, now);
+      ev.reason = kKillReason;
+      journal_event(ev, false);
+      continue;
+    }
+
+    // Write-ahead: OrderSent is durable BEFORE the order leaves the gateway.
+    journal_event(order_event(EventType::OrderSent, id, intent, now), /*durable=*/true);
+    oms_.mark_sent(id);
+    recovery_.note_sent(id);
+    if (const Order* o = oms_.get(id)) gateway_.submit(*o, link_);
+  }
+}
+
+void TradingEngine::on_exec_report(const proto::ReportMessage& r) {
+  oms_.apply_report(r);
+  const Order* o = oms_.get(r.clordid);
+  if (!o) return;
+
+  EngineEvent ev{};
+  ev.clordid = r.clordid.value;
+  ev.instrument = o->intent.instrument.value;
+  ev.side = side_code(o->intent.side);
+  ev.ts = clock_.now().ns;
+
+  switch (r.type) {
+    case proto::ReportType::Ack:
+      ev.type = EventType::OrderAcked;
+      ev.exch_order = r.exch_order.value;
+      recovery_.note_terminal(r.clordid);  // confirmed at the exchange
+      journal_event(ev, false);
+      break;
+    case proto::ReportType::PartialFill:
+    case proto::ReportType::Fill:
+      portfolio_.on_fill(o->intent.instrument, o->intent.side, r.fill_price, r.fill_qty);
+      ev.type = EventType::OrderFilled;
+      ev.price = r.fill_price.paise;
+      ev.qty = r.fill_qty.value;
+      if (r.type == proto::ReportType::Fill) recovery_.note_terminal(r.clordid);
+      journal_event(ev, false);
+      break;
+    case proto::ReportType::Canceled:
+      ev.type = EventType::OrderCanceled;
+      recovery_.note_terminal(r.clordid);
+      journal_event(ev, false);
+      break;
+    case proto::ReportType::Reject:
+      ev.type = EventType::OrderRejectedByExchange;
+      recovery_.note_terminal(r.clordid);
+      journal_event(ev, false);
+      break;
+  }
+}
+
+void TradingEngine::deliver_report(const proto::ReportMessage& r) { report_q_.push_back(r); }
+
+void TradingEngine::pump() {
+  while (!report_q_.empty()) {
+    const proto::ReportMessage r = report_q_.front();
+    report_q_.pop_front();
+    on_exec_report(r);
+  }
+}
+
+void TradingEngine::arm_kill() {
+  kill_.arm();
+  EngineEvent ev{};
+  ev.type = EventType::KillActivated;
+  ev.ts = clock_.now().ns;
+  journal_event(ev, /*durable=*/true);
+  for (const ClOrdId id : oms_.open_orders()) {
+    if (const Order* o = oms_.get(id)) gateway_.cancel(*o, link_);
+  }
+  pump();
+}
+
+void TradingEngine::disarm_kill() {
+  kill_.disarm();
+  EngineEvent ev{};
+  ev.type = EventType::KillDeactivated;
+  ev.ts = clock_.now().ns;
+  journal_event(ev, /*durable=*/true);
+}
+
+std::optional<Price> TradingEngine::mid_of(InstrumentId id) {
+  const OrderBook& b = books_[id.value];
+  const auto bid = b.best_bid();
+  const auto ask = b.best_ask();
+  if (!bid || !ask) return std::nullopt;
+  return Price{(bid->paise + ask->paise) / 2};
+}
+
+EngineEvent TradingEngine::order_event(EventType t, ClOrdId id, const OrderIntent& in,
+                                       Timestamp now) const {
+  EngineEvent ev{};
+  ev.type = t;
+  ev.clordid = id.value;
+  ev.instrument = in.instrument.value;
+  ev.side = side_code(in.side);
+  ev.price = in.price.paise;
+  ev.qty = in.qty.value;
+  ev.ts = now.ns;
+  return ev;
+}
+
+void TradingEngine::journal_event(const EngineEvent& ev, bool durable) {
+  JournalRecord rec{};
+  rec.seq = event_seq_++;
+  rec.timestamp_ns = ev.ts;
+  rec.type = static_cast<std::uint16_t>(ev.type);
+  rec.payload.resize(sizeof(EngineEvent));
+  std::memcpy(rec.payload.data(), &ev, sizeof(EngineEvent));
+  journal_.append(rec);
+  if (durable) journal_.sync();
+}
+
+void TradingEngine::recover_from(const std::string& journal_path) {
+  recovery_.clear();
+  FileJournal::replay(journal_path, [this](const JournalRecord& rec) {
+    EngineEvent ev{};
+    if (rec.payload.size() == sizeof(EngineEvent)) {
+      std::memcpy(&ev, rec.payload.data(), sizeof(EngineEvent));
+      apply_event(ev);
+    }
+  });
+}
+
+void TradingEngine::apply_event(const EngineEvent& ev) {
+  const ClOrdId id{ev.clordid};
+  const Side side = side_from_code(ev.side);
+  const InstrumentId inst{ev.instrument};
+
+  switch (ev.type) {
+    case EventType::OrderCreated:
+      oms_.create_with_id(id, OrderIntent{inst, side, Price{ev.price}, Qty{ev.qty}},
+                          Timestamp{ev.ts});
+      break;
+    case EventType::OrderRiskRejected:
+      oms_.mark_rejected(id, ev.reason);
+      break;
+    case EventType::OrderSent:
+      oms_.mark_sent(id);
+      recovery_.note_sent(id);
+      gateway_.mark_already_sent(id);  // never resend a live order after restart
+      break;
+    case EventType::OrderAcked: {
+      proto::ReportMessage r{};
+      r.clordid = id;
+      r.type = proto::ReportType::Ack;
+      r.exch_order = OrderId{ev.exch_order};
+      oms_.apply_report(r);
+      recovery_.note_terminal(id);
+      break;
+    }
+    case EventType::OrderFilled: {
+      proto::ReportMessage r{};
+      r.clordid = id;
+      r.type = proto::ReportType::Fill;
+      r.fill_price = Price{ev.price};
+      r.fill_qty = Qty{ev.qty};
+      oms_.apply_report(r);
+      portfolio_.on_fill(inst, side, Price{ev.price}, Qty{ev.qty});
+      recovery_.note_terminal(id);
+      break;
+    }
+    case EventType::OrderCanceled: {
+      proto::ReportMessage r{};
+      r.clordid = id;
+      r.type = proto::ReportType::Canceled;
+      oms_.apply_report(r);
+      recovery_.note_terminal(id);
+      break;
+    }
+    case EventType::OrderRejectedByExchange: {
+      proto::ReportMessage r{};
+      r.clordid = id;
+      r.type = proto::ReportType::Reject;
+      oms_.apply_report(r);
+      recovery_.note_terminal(id);
+      break;
+    }
+    case EventType::KillActivated:
+      kill_.arm();
+      break;
+    case EventType::KillDeactivated:
+      kill_.disarm();
+      break;
+    case EventType::LimitChanged:
+      break;  // limit hot-reload lands with the control path
+  }
+}
+
+}  // namespace brindco

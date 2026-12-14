@@ -31,3 +31,12 @@ target_link_libraries(reconstruction_test PRIVATE
   brindco::shared_testing
   brindco_flags)
 add_test(NAME reconstruction_test COMMAND reconstruction_test)
+
+# End-to-end pipeline: engine driven by market data against the in-process exchange.
+add_executable(engine_pipeline_test engine_pipeline_test.cpp)
+target_link_libraries(engine_pipeline_test PRIVATE
+  brindco::exchange_simulator
+  brindco::trading_system
+  brindco::shared_testing
+  brindco_flags)
+add_test(NAME engine_pipeline_test COMMAND engine_pipeline_test)

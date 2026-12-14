@@ -13,6 +13,16 @@ ClOrdId OrderManager::create(const OrderIntent& intent, Timestamp now) {
   return id;
 }
 
+void OrderManager::create_with_id(ClOrdId id, const OrderIntent& intent, Timestamp now) {
+  Order o{};
+  o.clordid = id;
+  o.intent = intent;
+  o.state = OrderState::PendingNew;
+  o.created_ts = now.ns;
+  orders_[id.value] = o;
+  if (id.value >= next_clordid_) next_clordid_ = id.value + 1;
+}
+
 bool OrderManager::mark_rejected(ClOrdId id, std::uint8_t reason) {
   const auto it = orders_.find(id.value);
   if (it == orders_.end()) return false;
