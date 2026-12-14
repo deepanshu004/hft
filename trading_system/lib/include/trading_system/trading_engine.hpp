@@ -83,6 +83,7 @@ class TradingEngine {
   RecoveryManager recovery_;
 
   std::deque<proto::ReportMessage> report_q_;
+  std::unordered_set<std::uint64_t> seen_exec_;  // de-dup execution reports by ExecID
   std::uint64_t event_seq_ = 0;
 };
 

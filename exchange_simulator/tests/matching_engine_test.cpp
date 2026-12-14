@@ -25,6 +25,17 @@ proto::OrderMessage cancel_order(std::uint64_t clid) {
   o.type = proto::OrdMsgType::Cancel;
   return o;
 }
+proto::MdMessage md(InstrumentId inst, proto::MdType t, Side s, std::uint64_t oid, std::int64_t px,
+                    std::int64_t qty = 0) {
+  proto::MdMessage m{};
+  m.instrument = inst;
+  m.type = t;
+  m.side = s;
+  m.book_order = OrderId{oid};
+  m.price = Price{px};
+  m.qty = Qty{qty};
+  return m;
+}
 }  // namespace
 
 int main() {
@@ -75,6 +86,27 @@ int main() {
   const auto r7 = me.submit(cancel_order(3));
   CHECK(r7.size() == 1);
   CHECK(r7[0].type == proto::ReportType::Reject);
+
+  // Every report carries a unique, increasing ExecID.
+  CHECK(r1[0].exec_id != 0);
+  CHECK(r3[0].exec_id < r3[1].exec_id);
+  CHECK(r3[1].exec_id < r3[2].exec_id);
+
+  // Market-data ingestion mirrors the market on the exchange's own book.
+  MatchingEngine mkt;
+  const InstrumentId sym{5};
+  mkt.apply_md(md(sym, proto::MdType::Add, Side::Sell, 1, 10010, 10));
+  mkt.apply_md(md(sym, proto::MdType::Add, Side::Buy, 2, 10000, 8));
+  CHECK(mkt.book(sym).best_ask().value() == Price{10010});
+  CHECK(mkt.book(sym).best_bid().value() == Price{10000});
+  mkt.apply_md(md(sym, proto::MdType::Trade, Side::Sell, 1, 10010, 4));  // reduce order 1 to 6
+  CHECK(mkt.book(sym).qty_at(Side::Sell, Price{10010}) == Qty{6});
+  mkt.apply_md(md(sym, proto::MdType::Cancel, Side::Buy, 2, 10000));
+  CHECK(!mkt.book(sym).best_bid().has_value());
+  // An engine order now matches against that market liquidity (disjoint id ranges).
+  const auto mr = mkt.submit(new_order(100, sym, Side::Buy, 10010, 6));
+  CHECK(mr.back().type == proto::ReportType::Fill);
+  CHECK(!mkt.book(sym).best_ask().has_value());
 
   RETURN_TEST_RESULT();
 }

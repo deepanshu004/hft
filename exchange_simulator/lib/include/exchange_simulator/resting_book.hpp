@@ -39,6 +39,8 @@ class RestingBook {
   bool cancel(OrderId id);
   // Change quantity in place (keeps time priority). new_qty <= 0 cancels the order.
   bool modify(OrderId id, Qty new_qty);
+  // Reduce quantity by `by` (a trade). Removes the order if it reaches zero.
+  bool reduce(OrderId id, Qty by);
 
   std::optional<Price> best_bid() const;
   std::optional<Price> best_ask() const;

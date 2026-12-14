@@ -26,7 +26,9 @@ TradingEngine::TradingEngine(EngineConfig cfg, ExchangeLink& link, Journal& jour
 
 void TradingEngine::on_market_data(const proto::MdMessage& m) {
   const auto d = mdh_.on_message(m);
-  // Gap-driven recovery is wired in Phase 4; here we apply what arrived.
+  if (d.status == MarketDataHandler::Status::Duplicate) return;  // drop stale/duplicate ticks
+  // A gap is healed by retransmission at the driver level (Driver 1) / via TCP 2 (Driver 2);
+  // here we apply what arrived.
   books_[m.instrument.value].apply(d.msg);
 
   if (const auto sig = strategy_.evaluate(books_[cfg_.stock.value], books_[cfg_.future.value])) {
@@ -70,6 +72,11 @@ void TradingEngine::on_signal(const Signal& sig) {
 }
 
 void TradingEngine::on_exec_report(const proto::ReportMessage& r) {
+  // Idempotent under duplicate/out-of-order delivery: apply each ExecID at most once.
+  if (r.exec_id != 0) {
+    if (seen_exec_.find(r.exec_id) != seen_exec_.end()) return;
+    seen_exec_.insert(r.exec_id);
+  }
   oms_.apply_report(r);
   const Order* o = oms_.get(r.clordid);
   if (!o) return;

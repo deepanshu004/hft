@@ -14,6 +14,11 @@ namespace brindco::sim {
 // over the same instrument books the stream generator drives.
 class MatchingEngine {
  public:
+  // Apply a market-data update to the instrument's book (so the exchange mirrors the market
+  // that the stream generator is publishing). Market order ids and engine order ids live in
+  // disjoint ranges, so they never collide on one book.
+  void apply_md(const proto::MdMessage& m);
+
   // Process one order message; returns the reports it produces, in order.
   std::vector<proto::ReportMessage> submit(const proto::OrderMessage& order);
 
@@ -31,7 +36,9 @@ class MatchingEngine {
 
   std::unordered_map<std::uint32_t, RestingBook> books_;   // instrument id -> book
   std::unordered_map<std::uint64_t, OrderRef> by_clordid_;  // clordid -> resting order
-  std::uint64_t next_exch_order_ = 1;
+  // Engine-order ids start high so they never collide with stream market-order ids.
+  std::uint64_t next_exch_order_ = 1'000'000'000;
+  std::uint64_t next_exec_id_ = 1;
 };
 
 }  // namespace brindco::sim

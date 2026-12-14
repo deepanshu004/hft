@@ -52,6 +52,7 @@ struct ReportMessage {
   ReportType type{};
   Price fill_price{};
   Qty fill_qty{};
+  std::uint64_t exec_id{};   // unique per report (FIX ExecID) — lets the engine de-dup
   std::int64_t exch_ts_ns{};
 };
 

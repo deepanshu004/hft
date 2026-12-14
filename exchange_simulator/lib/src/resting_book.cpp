@@ -41,6 +41,21 @@ bool RestingBook::modify(OrderId id, Qty new_qty) {
   return true;
 }
 
+bool RestingBook::reduce(OrderId id, Qty by) {
+  const auto idx = index_.find(id.value);
+  if (idx == index_.end()) return false;
+  const std::int64_t remaining = idx->second.it->qty.value - by.value;
+  if (remaining <= 0) {
+    cancel(id);
+    return true;
+  }
+  const Locator& loc = idx->second;
+  Level& lvl = book_for(loc.side).find(loc.price_key)->second;
+  lvl.total += Qty{-by.value};
+  loc.it->qty = Qty{remaining};
+  return true;
+}
+
 std::optional<Price> RestingBook::best_bid() const {
   if (bids_.empty()) return std::nullopt;
   return Price{bids_.rbegin()->first};

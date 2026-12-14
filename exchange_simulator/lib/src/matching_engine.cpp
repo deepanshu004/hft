@@ -2,6 +2,24 @@
 
 namespace brindco::sim {
 
+void MatchingEngine::apply_md(const proto::MdMessage& m) {
+  RestingBook& bk = books_[m.instrument.value];
+  switch (m.type) {
+    case proto::MdType::Add:
+      bk.add(m.book_order, m.side, m.price, m.qty);
+      break;
+    case proto::MdType::Modify:
+      bk.modify(m.book_order, m.qty);
+      break;
+    case proto::MdType::Cancel:
+      bk.cancel(m.book_order);
+      break;
+    case proto::MdType::Trade:
+      bk.reduce(m.book_order, m.qty);
+      break;
+  }
+}
+
 std::vector<proto::ReportMessage> MatchingEngine::submit(const proto::OrderMessage& order) {
   switch (order.type) {
     case proto::OrdMsgType::New:
@@ -21,6 +39,7 @@ std::vector<proto::ReportMessage> MatchingEngine::on_new(const proto::OrderMessa
   ack.clordid = o.clordid;
   ack.exch_order = exch;
   ack.type = proto::ReportType::Ack;
+  ack.exec_id = next_exec_id_++;
   reports.push_back(ack);
 
   std::vector<Fill> fills;
@@ -35,6 +54,7 @@ std::vector<proto::ReportMessage> MatchingEngine::on_new(const proto::OrderMessa
     r.type = complete ? proto::ReportType::Fill : proto::ReportType::PartialFill;
     r.fill_price = fills[i].price;
     r.fill_qty = fills[i].qty;
+    r.exec_id = next_exec_id_++;
     reports.push_back(r);
   }
 
@@ -54,6 +74,7 @@ std::vector<proto::ReportMessage> MatchingEngine::on_cancel(const proto::OrderMe
   const auto it = by_clordid_.find(o.clordid.value);
   if (it == by_clordid_.end()) {
     r.type = proto::ReportType::Reject;  // unknown order
+    r.exec_id = next_exec_id_++;
     reports.push_back(r);
     return reports;
   }
@@ -62,6 +83,7 @@ std::vector<proto::ReportMessage> MatchingEngine::on_cancel(const proto::OrderMe
   r.exch_order = it->second.exch_order;
   r.type = bk.cancel(it->second.exch_order) ? proto::ReportType::Canceled
                                             : proto::ReportType::Reject;  // already filled/gone
+  r.exec_id = next_exec_id_++;
   by_clordid_.erase(it);
   reports.push_back(r);
   return reports;

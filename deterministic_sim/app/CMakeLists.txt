@@ -1,0 +1,3 @@
+add_executable(deterministic_sim_app main.cpp)
+set_target_properties(deterministic_sim_app PROPERTIES OUTPUT_NAME deterministic_sim)
+target_link_libraries(deterministic_sim_app PRIVATE brindco::deterministic_sim brindco_flags)
