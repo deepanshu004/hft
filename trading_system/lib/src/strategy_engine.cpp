@@ -3,10 +3,12 @@
 namespace brindco {
 
 std::optional<Signal> StrategyEngine::evaluate(const OrderBook& stock, const OrderBook& future) {
+  
   const auto sb = stock.best_bid();
   const auto sa = stock.best_ask();
   const auto fb = future.best_bid();
   const auto fa = future.best_ask();
+  
   if (!(sb && sa && fb && fa)) {
     in_opportunity_ = false;
     return std::nullopt;
@@ -18,6 +20,7 @@ std::optional<Signal> StrategyEngine::evaluate(const OrderBook& stock, const Ord
 
   std::int64_t edge;
   int dir;
+
   if (edge_a >= edge_b) {
     edge = edge_a;
     dir = +1;
@@ -27,6 +30,7 @@ std::optional<Signal> StrategyEngine::evaluate(const OrderBook& stock, const Ord
   }
 
   const bool above = edge > cfg_.entry_threshold.paise;
+
   if (above && !in_opportunity_) {
     in_opportunity_ = true;
     Signal s{};
@@ -41,7 +45,9 @@ std::optional<Signal> StrategyEngine::evaluate(const OrderBook& stock, const Ord
     }
     return s;
   }
+
   if (!above) in_opportunity_ = false;
+  
   return std::nullopt;
 }
 

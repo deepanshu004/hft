@@ -31,7 +31,7 @@ struct EngineConfig {
   InstrumentId future{2};
   StrategyConfig strategy{};
   RiskLimits risk_limits{};
-  std::unordered_set<std::uint32_t> restricted{};
+  std::unordered_set<std::uint32_t> restricted{}; // Empty Set for storing the Instrument
 };
 
 // The orchestrator and single writer. It owns all engine state and is the only mutator; the

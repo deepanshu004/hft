@@ -110,7 +110,7 @@ class StreamGenerator {
   void maybe_log_opportunity(std::int64_t ts);
 
   StreamSpec spec_;
-  std::mt19937_64 rng_;
+  std::mt19937_64 rng_; // 64-bit Mersenne Twister pseudo-random number generator
 
   RestingBook stock_book_;
   RestingBook future_book_;

@@ -40,27 +40,35 @@ bool OrderManager::mark_sent(ClOrdId id) {
 }
 
 void OrderManager::apply_report(const proto::ReportMessage& r) {
+  
   const auto it = orders_.find(r.clordid.value);
+  
   if (it == orders_.end()) return;  // unknown order: ignore
+  
   Order& o = it->second;
+  
   switch (r.type) {
+    
     case proto::ReportType::Ack:
       o.exch_order = r.exch_order;
       if (o.state == OrderState::Sent) o.state = OrderState::Working;
       break;
+
     case proto::ReportType::PartialFill:
       o.filled += r.fill_qty;
       o.state = OrderState::PartiallyFilled;
       break;
+
     case proto::ReportType::Fill:
       o.filled += r.fill_qty;
-      o.state = (o.filled.value >= o.intent.qty.value) ? OrderState::Filled
-                                                       : OrderState::PartiallyFilled;
+      o.state = (o.filled.value >= o.intent.qty.value) ? OrderState::Filled : OrderState::PartiallyFilled;
       break;
+
     case proto::ReportType::Canceled:
       o.state = OrderState::Canceled;
       break;
-    case proto::ReportType::Reject:
+    
+      case proto::ReportType::Reject:
       o.state = OrderState::Rejected;
       break;
   }

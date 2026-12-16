@@ -45,17 +45,23 @@ int main(int argc, char** argv) {
   const std::uint64_t gap_from = n / 2;
   const std::uint64_t gap_to = gap_from + 49;
 
+  // starts two TCP listeners
   net::TcpListener order_listener(kOrderPort);
   net::TcpListener query_listener(kQueryPort);
-  std::fprintf(stderr, "[exchange] waiting for EMSX on TCP1(%u) + TCP2(%u)...\n", kOrderPort,
-               kQueryPort);
+
+  std::fprintf(stderr, "[exchange] waiting for EMSX on TCP1(%u) + TCP2(%u)...\n", kOrderPort,kQueryPort);
+
+  // Waiting for 15 Seconds
   net::TcpConn order_conn = order_listener.accept(15000);
   net::TcpConn query_conn = query_listener.accept(15000);
+
   if (!order_conn.valid() || !query_conn.valid()) {
     std::fprintf(stderr, "[exchange] EMSX did not connect; aborting\n");
     return 1;
   }
+
   net::UdpSender md_pub("127.0.0.1", kMdPort);
+  
   std::fprintf(stderr, "[exchange] EMSX connected; publishing %zu messages %s (gap %llu..%llu)\n", n,
                paced ? "PACED (100k/s burst 5s, then 20k/s 25s)" : "at full speed",
                static_cast<unsigned long long>(gap_from), static_cast<unsigned long long>(gap_to));

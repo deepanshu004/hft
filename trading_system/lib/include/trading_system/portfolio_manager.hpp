@@ -25,6 +25,7 @@ class PortfolioManager {
     std::int64_t net = 0;   // net position (signed)
     std::int64_t cash = 0;  // paise received (+) / paid (-)
   };
+  
   std::unordered_map<std::uint32_t, Pos> pos_;
 };
 

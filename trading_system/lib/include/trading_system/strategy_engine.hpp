@@ -15,8 +15,8 @@ struct StrategyConfig {
   InstrumentId stock{1};
   InstrumentId future{2};
   Price fair_basis{500};       // future fair = stock + 5.00
-  Price entry_threshold{50};   // edge beyond fair needed to act (0.50)
-  Qty trade_qty{10};
+  Price entry_threshold{50};   // Buy/Sell only if the difference is 0.50 paise
+  Qty trade_qty{10}; // Max Buy/Sell for Stock/Future Quantity(10 Units)
 };
 
 struct SignalLeg {

@@ -27,16 +27,23 @@ TradingEngine::TradingEngine(EngineConfig cfg, ExchangeLink& link, Journal& jour
 }
 
 void TradingEngine::on_market_data(const proto::MdMessage& m) {
+  
   const bool timing = timers_.enabled;
   const std::uint64_t t0 = timing ? mono_ns() : 0;
 
+  // MarketDataHandler::Decoded -> auto type
+  // The function checks the message's sequence number and returns its status along with the message.
+  // Not Necessary -> Already we computer and recovered. Later remove this
   const auto d = mdh_.on_message(m);
+
   if (d.status == MarketDataHandler::Status::Duplicate) return;  // drop stale/duplicate ticks
+  
   const std::uint64_t t1 = timing ? mono_ns() : 0;
 
   // A gap is healed by retransmission at the driver level (Driver 1) / via TCP 2 (Driver 2);
   // here we apply what arrived.
   books_[m.instrument.value].apply(d.msg);
+
   const std::uint64_t t2 = timing ? mono_ns() : 0;
 
   const auto sig = strategy_.evaluate(books_[cfg_.stock.value], books_[cfg_.future.value]);
@@ -52,6 +59,8 @@ void TradingEngine::on_market_data(const proto::MdMessage& m) {
     tick_start_ns_ = t0;
     on_signal(*sig);
   }
+
+  // This processes all pending execution reports stored in the engine's internal report queue.
   pump();
 }
 
@@ -61,22 +70,36 @@ void TradingEngine::on_signal(const Signal& sig) {
 
   // Pass 1: create, risk-check, and append OrderSent for every leg that is admitted — but do
   // NOT send yet. We collect the legs to send and the highest durability seq across them.
-  std::array<ClOrdId, 2> to_send{};
-  std::size_t n_send = 0;
-  std::uint64_t barrier_seq = 0;
+  std::array<ClOrdId, 2> to_send{}; // [5001, 5002]; 
+  std::size_t n_send = 0; // 2
+  std::uint64_t barrier_seq = 0; // 102
 
   for (const auto& leg : sig.legs) {
+    // Create a order intent
     const OrderIntent intent{leg.instrument, leg.side, leg.price, leg.qty};
+
+    // store ordder in OMS
     const ClOrdId id = oms_.create(intent, now);
+
+    // Store logs in Journal
     journal_event(order_event(EventType::OrderCreated, id, intent, now));
 
+    // Risk Validation
     const auto ref = mid_of(leg.instrument);
+    
+    // 
     const Qty pos = portfolio_.position(leg.instrument);
+    
     const std::uint64_t r0 = timing ? mono_ns() : 0;
+
+    // Check the Risk of Order - Order Intent, Position, reference price and current time
     const auto verdict = risk_.check(intent, pos, ref, now);
+
+
     const std::uint64_t r1 = timing ? mono_ns() : 0;
     if (timing) timers_.risk.record(r1 - r0);
 
+    // If Risk Manager Reject the Order
     if (!verdict) {
       const auto reason = static_cast<std::uint8_t>(verdict.error());
       oms_.mark_rejected(id, reason);
@@ -85,6 +108,8 @@ void TradingEngine::on_signal(const Signal& sig) {
       journal_event(ev);
       continue;
     }
+
+    // Check the Kill Switch
     if (kill_.armed()) {
       oms_.mark_rejected(id, kKillReason);
       EngineEvent ev = order_event(EventType::OrderRiskRejected, id, intent, now);
@@ -93,21 +118,31 @@ void TradingEngine::on_signal(const Signal& sig) {
       continue;
     }
 
+    // If both check Passes - Means Order Approved and Kill Switch is OFF
+    // Create a Event Object and give it to journal system to append this event and it return sequence no
     const std::uint64_t jseq = journal_event(order_event(EventType::OrderSent, id, intent, now));
+    // Update order status - SENT in OMS
     oms_.mark_sent(id);
+    // Tell recover module to add this order in sent list for tracking
     recovery_.note_sent(id);
+    // Place order id in temporary array
     to_send[n_send++] = id;
+
     if (jseq > barrier_seq) barrier_seq = jseq;
   }
 
   // One durability barrier for the whole tick (group commit), THEN send every admitted leg.
-  if (n_send > 0) {
+  if (n_send > 0) { // n_send is approved order count
     const std::uint64_t j0 = timing ? mono_ns() : 0;
     journal_.wait_durable(barrier_seq);  // write-ahead: durable before any order leaves
     const std::uint64_t j1 = timing ? mono_ns() : 0;
     if (timing) timers_.journal_write.record(j1 - j0);
+
+    // Send Order to Exchange
     for (std::size_t i = 0; i < n_send; ++i) {
       const std::uint64_t s0 = timing ? mono_ns() : 0;
+
+      // Order sent to gateway
       if (const Order* o = oms_.get(to_send[i])) gateway_.submit(*o, link_);
       const std::uint64_t s1 = timing ? mono_ns() : 0;
       if (timing) timers_.order_send.record(s1 - s0);
@@ -122,11 +157,13 @@ void TradingEngine::on_exec_report(const proto::ReportMessage& r) {
     if (seen_exec_.find(r.exec_id) != seen_exec_.end()) return;
     seen_exec_.insert(r.exec_id);
   }
+
   oms_.apply_report(r);
   const Order* o = oms_.get(r.clordid);
   if (!o) return;
 
   EngineEvent ev{};
+
   ev.clordid = r.clordid.value;
   ev.instrument = o->intent.instrument.value;
   ev.side = side_code(o->intent.side);
@@ -139,6 +176,7 @@ void TradingEngine::on_exec_report(const proto::ReportMessage& r) {
       recovery_.note_terminal(r.clordid);  // confirmed at the exchange
       journal_event(ev);
       break;
+
     case proto::ReportType::PartialFill:
     case proto::ReportType::Fill:
       portfolio_.on_fill(o->intent.instrument, o->intent.side, r.fill_price, r.fill_qty);
@@ -222,8 +260,16 @@ std::uint64_t TradingEngine::journal_event(const EngineEvent& ev) {
   return journal_.append(rec);
 }
 
+// Server Crash then Recover the state from JOURNAL file
+// This replays the journal and reconstructs the RecoveryManager state
+// state_[101] = false;
+// state_[102] = true;
+// state_[103] = false;
+
 void TradingEngine::recover_from(const std::string& journal_path) {
+  
   recovery_.clear();
+  
   FileJournal::replay(journal_path, [this](const JournalRecord& rec) {
     EngineEvent ev{};
     if (rec.payload.size() == sizeof(EngineEvent)) {

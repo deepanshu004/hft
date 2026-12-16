@@ -65,26 +65,39 @@ class EventQueue {
 int main() {
   std::signal(SIGPIPE, SIG_IGN);  // writing to a closed peer returns EPIPE, not a fatal signal
   RealClock clock;
+
+  // Initiate the UDP Receiver
   net::UdpReceiver md_rx(kMdPort);  // bind BEFORE connecting, so no early datagrams are lost
 
+  // Request to Make TCP Connection
   net::TcpConn order_conn = net::TcpConn::connect("127.0.0.1", kOrderPort);
   net::TcpConn query_conn = net::TcpConn::connect("127.0.0.1", kQueryPort);
+
   if (!order_conn.valid() || !query_conn.valid()) {
     std::fprintf(stderr, "[emsx] could not connect to the exchange\n");
     return 1;
   }
+
   std::fprintf(stderr, "[emsx] connected; subscribing to market data\n");
 
+  // Initialize the trading engine dependencies
   EngineConfig cfg;
   cfg.risk_limits.max_orders_per_sec = 1000000;  // don't throttle the demo
   AsyncJournal journal("emsx_client.journal");    // L1 group-commit: keeps up with the burst
+  
+  // This object wraps our already-established TCP order connection.
+  // The trading engine does not need to know how to create TCP sockets or serialize network messages. The adapter handles that responsibility.
   app::TcpExchangeLink link(order_conn);
+  
+  // Construct the trading engine
   TradingEngine engine(cfg, link, journal, clock);
 
+  // Initialize threads for — Single-writer architecture
+  // After creating the trading engine, the application initializes its event queue and starts the ingress threads.
   EventQueue queue;
   std::atomic<bool> running{true};
 
-  // UDP ingress: one frame per datagram.
+  // UDP ingress: one frame per datagram, Fetch the message and decode it and place it in the Queue
   std::thread udp_thread([&] {
     std::byte buf[65536];
     while (running.load()) {
@@ -107,6 +120,7 @@ int main() {
   });
 
   // TCP 1 ingress: execution reports (a byte stream, so framed).
+  // Execution Report Thread using TCP 1. Connection
   std::thread report_thread([&] {
     wire::FrameParser fp;
     std::byte buf[65536];
@@ -142,6 +156,7 @@ int main() {
     std::uint64_t applied = 0;
     wire::FrameParser fp;
     std::byte buf[65536];
+
     while (applied < need) {
       const ssize_t n = query_conn.recv_some(buf, sizeof(buf), 3000);
       if (n <= 0) break;
@@ -163,27 +178,44 @@ int main() {
   std::size_t gaps = 0;
   std::size_t md_applied = 0;
   auto last_event = std::chrono::steady_clock::now();
+
+  // Infinite Loop
   for (;;) {
     Event e;
+    // fetch the msg from the queue, stored in e and max waiting timeout .5 sec
     if (!queue.pop(e, 500)) {
+      // If no event present in the Queue, then last event time and if they are more than 3 second then stop the server
       if (std::chrono::steady_clock::now() - last_event > std::chrono::seconds(3)) break;
       continue;
     }
+
+    // update last event time
     last_event = std::chrono::steady_clock::now();
+
+    // if stream sends the event as END_OF_STREAM, then we stop our system
     if (e.kind == Event::EndOfStream) break;
     if (e.kind == Event::Report) {
+      
+      // Report Data coming from the Exchange - Update OMS, Order Execution Engine और Portfolio
       engine.deliver_report(e.rep);
+      
+      // Process pending internal work or events
       engine.pump();
+
       continue;
     }
+
     // MarketData
-    const std::uint64_t seq = e.md.seq.value;
-    if (seq < expected) continue;  // stale duplicate
-    if (seq > expected) {
+    const std::uint64_t seq = e.md.seq.value; // integer sequence number - Detect message missed or Duplicate
+    if (seq < expected) continue;  // Duplicate message read
+    if (seq > expected) { // Message Seq Gap Detected and now recover it
       ++gaps;
+      // Register the gaps - 105 - 108
       recovered += recover_gap(e.md.channel, expected, seq - 1);
     }
+    // Trading Engine Fun Call and Internaly it make Market Data Handler module
     engine.on_market_data(e.md);
+
     ++md_applied;
     expected = seq + 1;
   }
