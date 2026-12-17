@@ -6,9 +6,9 @@
 namespace brindco {
 
 MmapOutputPipeline::MmapOutputPipeline(std::string journal_path, ExchangeLink& link,
-                                       MmapJournal::Config jcfg)
-    : journal_(std::move(journal_path), jcfg), link_(link) {
-  sender_thread_ = std::thread([this] { sender_run(); });
+                                       MmapJournal::Config jcfg, bool inline_send)
+    : journal_(std::move(journal_path), jcfg), link_(link), inline_send_(inline_send) {
+  if (!inline_send_) sender_thread_ = std::thread([this] { sender_run(); });
 }
 
 MmapOutputPipeline::~MmapOutputPipeline() {
@@ -30,13 +30,30 @@ std::uint64_t MmapOutputPipeline::publish_journal_only(std::uint64_t seq, const 
 std::uint64_t MmapOutputPipeline::publish_order(std::uint64_t seq, const EngineEvent& ev,
                                                 const proto::OrderMessage& order,
                                                 std::uint64_t tick_arrival_ns) {
-  // Write-ahead: the event is in the page cache before the order can be seen by the sender.
+  // Write-ahead: the event is page-cache durable before the order is transmitted (both modes).
   const std::uint64_t t0 = metrics_enabled_ ? mono_ns() : 0;
   const std::uint64_t off =
       journal_.append(seq, ev.ts, static_cast<std::uint16_t>(ev.type), &ev, sizeof(EngineEvent));
   if (metrics_enabled_) {
     metrics_.journal_append.record(mono_ns() - t0);
     ++metrics_.appended;
+  }
+
+  if (inline_send_) {
+    // Send on the engine thread, right after the memcpy — no ring, no handoff. The engine wears
+    // the send cost and blocks on it (safe only with a cheap/non-blocking link; see the header).
+    try {
+      link_.send(order);
+      if (metrics_enabled_) {
+        metrics_.tick_to_wire.record(mono_ns() - tick_arrival_ns);
+        ++metrics_.sent;
+      }
+    } catch (...) {
+      // Already page-cache durable as OrderSent -> an in-flight order for reconciliation, never
+      // a lost or double write.
+      if (metrics_enabled_) ++metrics_.send_failures;
+    }
+    return off;
   }
 
   SendItem item{order, tick_arrival_ns};
@@ -76,8 +93,10 @@ void MmapOutputPipeline::sender_run() {
 }
 
 void MmapOutputPipeline::drain() {
-  pipeline::SpinWait sw;
-  while (sent_total_.load(std::memory_order_acquire) < pushed_total_) sw.pause();
+  if (!inline_send_) {  // inline: sends already happened synchronously, nothing to wait for
+    pipeline::SpinWait sw;
+    while (sent_total_.load(std::memory_order_acquire) < pushed_total_) sw.pause();
+  }
   journal_.wait_synced(journal_.cached_bytes());  // everything also device-durable before return
 }
 

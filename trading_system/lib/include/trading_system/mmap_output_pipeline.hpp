@@ -17,19 +17,26 @@ namespace brindco {
 // L3 — mmap journal + send-immediately output path.
 //
 // The engine thread calls publish_*(): it memcpys the event into the mmap journal (write-ahead,
-// ~100 ns, now page-cache durable) and, for an order, pushes it onto a lock-free SPSC ring. It
-// then returns — it never fsyncs and never touches the network. Two things run on their own
-// threads, neither on the order path:
+// ~100 ns, now page-cache durable) and then transmits the order. It never fsyncs. Two sub-modes:
 //
-//   Network Sender : pops orders off the ring and transmits them IMMEDIATELY. There is NO
-//                    durability gate (unlike L2): the order is already page-cache durable from
-//                    the engine-thread append, so it survives a process crash, and the device
-//                    sync is left to the journal's own thread.
-//   msync thread   : owned by MmapJournal; batches device syncs. (See mmap_journal.hpp.)
+//   async  (default): publish_order pushes the order onto a lock-free SPSC ring; a dedicated
+//                     Network Sender thread pops and transmits it IMMEDIATELY (no durability
+//                     gate — the order is already page-cache durable). Keeps the engine free of
+//                     the network, at the cost of a cross-thread handoff whose tail is a sender
+//                     wakeup when the sender has gone idle.
+//   inline (opt-in) : publish_order transmits the order ON THE ENGINE THREAD, right after the
+//                     memcpy — no ring, no sender thread. Removes the handoff (and its wakeup
+//                     tail), so tick->wire collapses to the engine's own latency — but the engine
+//                     now wears the send cost and BLOCKS on it. Correct only when the link is
+//                     cheap/non-blocking (in-process, or a non-blocking / kernel-bypass socket);
+//                     on a blocking socket a full send buffer stalls the whole decision loop.
 //
-// The contract this buys — and its price — is stated once, here: an order is page-cache durable
-// before it is sent (survives a process crash), NOT device durable (a power loss can lose the
-// un-synced tail). Exchange reconciliation (reconciliation.hpp) closes that window on restart.
+//   msync thread   : owned by MmapJournal in both modes; batches device syncs. (mmap_journal.hpp.)
+//
+// The durability contract, both modes: an order is page-cache durable before it is sent (survives
+// a process crash), NOT device durable (a power loss can lose the un-synced tail). Exchange
+// reconciliation (reconciliation.hpp) closes that window on restart. Write-ahead holds in inline
+// mode too, because the memcpy happens before the send, on the same thread.
 class MmapOutputPipeline {
  public:
   struct Metrics {
@@ -41,7 +48,10 @@ class MmapOutputPipeline {
     std::uint64_t backpressure = 0;  // publishes that had to wait for a ring slot
   };
 
-  MmapOutputPipeline(std::string journal_path, ExchangeLink& link, MmapJournal::Config jcfg);
+  // inline_send=false -> async (dedicated sender thread). inline_send=true -> send on the engine
+  // thread, no ring, no sender thread (see the class comment for when that is safe/fast).
+  MmapOutputPipeline(std::string journal_path, ExchangeLink& link, MmapJournal::Config jcfg,
+                     bool inline_send = false);
   MmapOutputPipeline(std::string journal_path, ExchangeLink& link)
       : MmapOutputPipeline(std::move(journal_path), link, MmapJournal::Config{}) {}
   ~MmapOutputPipeline();
@@ -69,6 +79,7 @@ class MmapOutputPipeline {
   void enable_metrics(bool on, std::size_t reserve_n = 0);
   const Metrics& metrics() const { return metrics_; }
   const MmapJournal& journal() const { return journal_; }
+  bool inline_send() const { return inline_send_; }
 
  private:
   struct SendItem {
@@ -85,10 +96,11 @@ class MmapOutputPipeline {
   ExchangeLink& link_;
   pipeline::SpscRing<SendItem, kSendCapacity> send_ring_;
 
-  std::uint64_t pushed_total_ = 0;              // orders pushed (engine thread only)
-  std::atomic<std::uint64_t> sent_total_{0};    // orders the sender has handled
+  std::uint64_t pushed_total_ = 0;              // orders pushed (engine thread only; async mode)
+  std::atomic<std::uint64_t> sent_total_{0};    // orders the sender has handled (async mode)
 
-  std::thread sender_thread_;
+  const bool inline_send_;                      // true -> send on the engine thread, no sender
+  std::thread sender_thread_;                   // not started in inline mode
   std::atomic<bool> stop_{false};
   bool metrics_enabled_ = false;
   Metrics metrics_;

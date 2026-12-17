@@ -22,6 +22,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <initializer_list>
 #include <memory>
 
 #include <journal/async_journal.hpp>
@@ -192,9 +193,10 @@ Result run_l2(const char* path, const Scenario& scn) {
   return r;
 }
 
-// L3: memcpy each event into the mmap journal (write-ahead) and hand the order to the sender,
-// which transmits immediately. No durability gate; device sync is a separate batched thread.
-Result run_l3(const char* path, const Scenario& scn) {
+// L3: memcpy each event into the mmap journal (write-ahead), then transmit. async (inline_send
+// false) hands the order to a sender thread; inline (true) sends on this thread, no ring/handoff.
+// No durability gate either way; device sync is a separate batched thread.
+Result run_l3(const char* path, const Scenario& scn, bool inline_send) {
   std::remove(path);
   Result r;
   r.decision = Histogram(kGroups);
@@ -204,7 +206,7 @@ Result run_l3(const char* path, const Scenario& scn) {
     jcfg.file_size = std::size_t{1} << 26;  // 64 MiB: ample for 20k * ~66 B, quick to preallocate
     jcfg.sync_interval_us = 2000;           // msync every ~2 ms...
     jcfg.sync_bytes = 1u << 16;             // ...or every 64 KiB of events, whichever first
-    auto pipe = std::make_unique<MmapOutputPipeline>(path, link, jcfg);
+    auto pipe = std::make_unique<MmapOutputPipeline>(path, link, jcfg, inline_send);
     pipe->enable_metrics(true, kOrders);
     std::uint64_t seq = 0;
     const std::uint64_t start = mono_ns();
@@ -325,7 +327,7 @@ double per_sec(std::uint64_t n, std::uint64_t ns) {
   return ns == 0 ? 0.0 : static_cast<double>(n) * 1e9 / static_cast<double>(ns);
 }
 
-void report(const Scenario& scn, Result& l1, Result& l2, Result& l3) {
+void report(const Scenario& scn, Result& l1, Result& l2, Result& l3, Result& l3i) {
   std::printf("=== scenario: %s ===\n", scn.name);
   std::printf("  L1 (synchronous barrier)            all times in ns\n");
   row("tick_to_wire", l1.tick_to_wire);
@@ -351,29 +353,40 @@ void report(const Scenario& scn, Result& l1, Result& l2, Result& l3) {
   std::printf("    msyncs            %llu  (%.0f orders/msync, async off the order path)\n",
               static_cast<unsigned long long>(l3.fsyncs),
               l3.fsyncs ? static_cast<double>(kOrders) / static_cast<double>(l3.fsyncs) : 0.0);
-  std::printf("  -> engine-thread busy/group p50: L1 %llu ns (blocked on fsync)  L2 %llu ns  L3 %llu ns\n",
+  std::printf("  L3-inline (mmap + send on the engine thread, no sender/queue)\n");
+  row("tick_to_wire", l3i.tick_to_wire);
+  row("journal_append", l3i.journal);
+  row("tick_to_decision", l3i.decision);
+  std::printf("    throughput        %10.0f orders/sec  (wall %.3f s)\n", per_sec(kOrders, l3i.wall_ns),
+              static_cast<double>(l3i.wall_ns) / 1e9);
+  std::printf("  -> engine-thread busy/group p50: L1 %llu (fsync)  L2 %llu  L3 %llu  L3i %llu ns\n",
               static_cast<unsigned long long>(l1.decision.p50()),
               static_cast<unsigned long long>(l2.decision.p50()),
-              static_cast<unsigned long long>(l3.decision.p50()));
-  std::printf("  -> tick_to_wire p50:   L1 %llu  L2 %llu  L3 %llu ns\n",
+              static_cast<unsigned long long>(l3.decision.p50()),
+              static_cast<unsigned long long>(l3i.decision.p50()));
+  std::printf("  -> tick_to_wire p50:   L1 %llu  L2 %llu  L3 %llu  L3i %llu ns\n",
               static_cast<unsigned long long>(l1.tick_to_wire.p50()),
               static_cast<unsigned long long>(l2.tick_to_wire.p50()),
-              static_cast<unsigned long long>(l3.tick_to_wire.p50()));
-  std::printf("  -> tick_to_wire p99.9: L1 %llu  L2 %llu  L3 %llu ns\n\n",
+              static_cast<unsigned long long>(l3.tick_to_wire.p50()),
+              static_cast<unsigned long long>(l3i.tick_to_wire.p50()));
+  std::printf("  -> tick_to_wire p99.9: L1 %llu  L2 %llu  L3 %llu  L3i %llu ns\n\n",
               static_cast<unsigned long long>(l1.tick_to_wire.p999()),
               static_cast<unsigned long long>(l2.tick_to_wire.p999()),
-              static_cast<unsigned long long>(l3.tick_to_wire.p999()));
+              static_cast<unsigned long long>(l3.tick_to_wire.p999()),
+              static_cast<unsigned long long>(l3i.tick_to_wire.p999()));
 }
 
 }  // namespace
 
-bool matched(const Result& a, const Result& b, const Result& c) {
-  return a.checksum == b.checksum && b.checksum == c.checksum;
+bool matched(std::initializer_list<std::uint64_t> sums) {
+  std::uint64_t first = *sums.begin();
+  for (std::uint64_t s : sums) if (s != first) return false;
+  return true;
 }
 
 int main() {
-  std::printf("Output-path latency: L1 barrier vs L2 async (durable-before-send) vs L3 mmap "
-              "(page-cache-before-send) — %llu orders per scenario\n\n",
+  std::printf("Output-path latency: L1 barrier vs L2 async (durable-before-send) vs L3 mmap async "
+              "vs L3 inline (send on engine thread) — %llu orders per scenario\n\n",
               static_cast<unsigned long long>(kOrders));
 
   append_microbench();
@@ -384,24 +397,29 @@ int main() {
 
   Result f1 = run_l1("pb_f1.journal", flood);
   Result f2 = run_l2("pb_f2.journal", flood);
-  Result f3 = run_l3("pb_f3.journal", flood);
-  report(flood, f1, f2, f3);
+  Result f3 = run_l3("pb_f3.journal", flood, false);
+  Result f3i = run_l3("pb_f3i.journal", flood, true);
+  report(flood, f1, f2, f3, f3i);
 
   Result a1 = run_l1("pb_a1.journal", paced100);
   Result a2 = run_l2("pb_a2.journal", paced100);
-  Result a3 = run_l3("pb_a3.journal", paced100);
-  report(paced100, a1, a2, a3);
+  Result a3 = run_l3("pb_a3.journal", paced100, false);
+  Result a3i = run_l3("pb_a3i.journal", paced100, true);
+  report(paced100, a1, a2, a3, a3i);
 
   Result b1 = run_l1("pb_b1.journal", paced50);
   Result b2 = run_l2("pb_b2.journal", paced50);
-  Result b3 = run_l3("pb_b3.journal", paced50);
-  report(paced50, b1, b2, b3);
+  Result b3 = run_l3("pb_b3.journal", paced50, false);
+  Result b3i = run_l3("pb_b3i.journal", paced50, true);
+  report(paced50, b1, b2, b3, b3i);
 
-  if (!matched(f1, f2, f3) || !matched(a1, a2, a3) || !matched(b1, b2, b3)) {
-    std::fprintf(stderr, "MISMATCH: the three paths did not send the identical orders\n");
+  if (!matched({f1.checksum, f2.checksum, f3.checksum, f3i.checksum}) ||
+      !matched({a1.checksum, a2.checksum, a3.checksum, a3i.checksum}) ||
+      !matched({b1.checksum, b2.checksum, b3.checksum, b3i.checksum})) {
+    std::fprintf(stderr, "MISMATCH: the paths did not send the identical orders\n");
     return 1;
   }
-  std::printf("all three paths sent the identical %llu orders in each scenario (checksums match)\n",
+  std::printf("all paths sent the identical %llu orders in each scenario (checksums match)\n",
               static_cast<unsigned long long>(kOrders));
   return 0;
 }

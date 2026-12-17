@@ -71,6 +71,16 @@ target_link_libraries(engine_l3_test PRIVATE
   brindco_flags)
 add_test(NAME engine_l3_test COMMAND engine_l3_test)
 
+# L3 inline mode: send on the engine thread (no sender thread / ring), write-ahead preserved.
+add_executable(mmap_inline_test mmap_inline_test.cpp)
+target_link_libraries(mmap_inline_test PRIVATE
+  brindco::trading_system
+  brindco::journal
+  brindco::shared_testing
+  Threads::Threads
+  brindco_flags)
+add_test(NAME mmap_inline_test COMMAND mmap_inline_test)
+
 # The lock-free SPSC inbound report path, exercised cross-thread (producer thread -> engine).
 add_executable(report_ingress_test report_ingress_test.cpp)
 target_link_libraries(report_ingress_test PRIVATE

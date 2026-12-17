@@ -308,6 +308,47 @@ and both stay in the tree, opt-in. Correctness: **32/32 release + ASan/UBSan** (
 state and stops at the zero tail; reconciliation re-adopts a lost-send order by ClOrdId; L1/L2 and
 Driver 1 determinism untouched (L3 is opt-in).
 
+### L3-inline variant — send on the engine thread (no sender thread / ring)
+
+**Hypothesis.** The async L3 tail (p99.9 up to ~9 ms) is not durability and not compute — it is the
+**cross-thread handoff**: when the sender thread goes idle between arrivals it is descheduled, and a
+tail order waits a full OS wakeup (decomposition: at p99.9 the engine side is ~14 µs, the send ~0,
+so ~500 µs is the order sitting in the ring waiting for the sender to be scheduled). Removing the
+handoff — send on the engine thread right after the memcpy, no ring, no sender — should collapse
+that tail to the engine's own latency.
+
+**Change.** `MmapOutputPipeline` gains an opt-in `inline_send` mode: `publish_order` does the
+write-ahead memcpy and then calls `link.send()` **on the engine thread**; no SPSC ring, no sender
+thread. Write-ahead still holds (memcpy precedes send, same thread). The msync thread and the
+durability contract are unchanged.
+
+**Measured** (`make pipeline-bench`; ns):
+
+| scenario | metric | L1 | L2 | L3 async | **L3 inline** |
+|---|---|---|---|---|---|
+| **paced 100 µs** | tick_to_wire p50 | 37,583 | 74,583 | 375 | **167** |
+| | tick_to_wire p99 | 142,458 | 161,083 | 1,040,041 | **20,667** |
+| | tick_to_wire p99.9 | 232,667 | 452,125 | 8,937,000 | **169,708** |
+| **paced 50 µs** | tick_to_wire p99.9 | 11,434,125 | 1,912,375 | 1,533,041 | **208,417** |
+
+**Finding.** Removing the handoff did exactly what the decomposition predicted: **p99.9 drops ~50×
+vs async L3** (170 µs vs 8.9 ms at the sustainable pace) and inline has the **best tail of all four
+modes** at the aggressive pace (208 µs vs L2's 1.9 ms, L1's 11.4 ms). The residual ~170–210 µs tail
+is *not* a handoff any more — it is the **engine thread itself** being descheduled while it
+busy-waits through the idle inter-arrival gap on these unpinned P/E cores (the jitter moved from the
+sender onto the engine). Pinning the engine + prefaulting the mmap would shrink it further; in the
+flood scenario (no idle gaps) the engine never sleeps and the tail is far tighter.
+
+**The catch (honest).** Inline makes the engine **block on the send**. This result is this good only
+because the benchmark link is non-blocking (a stub; Driver 1's in-process link behaves the same). On
+a real **blocking** TCP socket a full send buffer would stall the whole decision loop — so inline is
+the right choice for an in-process or non-blocking / kernel-bypass link, while the async sender (or
+an inline-fast-path + overflow-queue hybrid) is what keeps the engine safe on a blocking socket.
+
+**Verdict.** `inline_send` adopted as an opt-in L3 sub-mode, for cheap/non-blocking links. Correctness
+unchanged: **33/33 release + ASan/UBSan** (new `mmap_inline_test` proves inline sends synchronously,
+in order, with write-ahead monotonic before each send, and lossless mmap replay).
+
 ## Planned rounds (hypotheses — to be measured in the optimization phase)
 
 > Each round: hypothesis → change → measured result, including the dead ends. Risk stays in
