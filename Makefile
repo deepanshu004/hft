@@ -7,7 +7,10 @@
 #   make asan       build + test with AddressSanitizer + UBSan
 #   make clean      remove the build tree
 
-.PHONY: all configure build test bench sim net-demo net-demo-paced debug asan clean
+.PHONY: all configure build test bench pipeline-bench sim net-demo net-demo-paced debug asan clean
+
+# Tag for the benchmark results CSV, e.g.  make bench LABEL=soa-orderbook
+LABEL ?= run
 
 all: build
 
@@ -21,7 +24,10 @@ test: build
 	ctest --preset release
 
 bench: build
-	./build/release/benchmarks/latency_bench
+	./build/release/benchmarks/latency_bench --label "$(LABEL)"
+
+pipeline-bench: build
+	./build/release/benchmarks/pipeline_bench
 
 sim: build
 	./build/release/deterministic_sim/app/deterministic_sim
@@ -41,6 +47,9 @@ asan:
 	cmake --preset asan
 	cmake --build --preset asan
 	ctest --preset asan
+
+print_logs: build
+	./build/release/trading_system/app/journal_reader
 
 clean:
 	rm -rf build

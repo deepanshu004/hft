@@ -4,3 +4,13 @@ target_link_libraries(latency_bench PRIVATE
   brindco::deterministic_sim
   brindco::telemetry
   brindco_flags)
+
+# L2 — async output pipeline (Disruptor) vs L1 synchronous barrier, on an identical workload.
+add_executable(pipeline_bench pipeline_bench.cpp)
+target_link_libraries(pipeline_bench PRIVATE
+  brindco::trading_system
+  brindco::journal
+  brindco::telemetry
+  brindco::pipeline
+  Threads::Threads
+  brindco_flags)

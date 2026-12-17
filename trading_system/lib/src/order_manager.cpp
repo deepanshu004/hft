@@ -3,7 +3,7 @@
 namespace brindco {
 
 ClOrdId OrderManager::create(const OrderIntent& intent, Timestamp now) {
-  const ClOrdId id{next_clordid_++};
+  const ClOrdId id{engine_prefix_ | next_counter_++};
   Order o{};
   o.clordid = id;
   o.intent = intent;
@@ -20,7 +20,8 @@ void OrderManager::create_with_id(ClOrdId id, const OrderIntent& intent, Timesta
   o.state = OrderState::PendingNew;
   o.created_ts = now.ns;
   orders_[id.value] = o;
-  if (id.value >= next_clordid_) next_clordid_ = id.value + 1;
+  const std::uint64_t ctr = id.value & kCounterMask;  // advance past the replayed counter
+  if (ctr >= next_counter_) next_counter_ = ctr + 1;
 }
 
 bool OrderManager::mark_rejected(ClOrdId id, std::uint8_t reason) {
@@ -87,6 +88,13 @@ std::vector<ClOrdId> OrderManager::open_orders() const {
       out.push_back(kv.second.clordid);
     }
   }
+  return out;
+}
+
+std::vector<ClOrdId> OrderManager::all_ids() const {
+  std::vector<ClOrdId> out;
+  out.reserve(orders_.size());
+  for (const auto& kv : orders_) out.push_back(kv.second.clordid);
   return out;
 }
 

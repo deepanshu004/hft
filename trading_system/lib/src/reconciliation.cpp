@@ -27,4 +27,25 @@ std::vector<PositionBreak> Reconciliation::compare(
   return breaks;
 }
 
+std::vector<ExchangeOrder> OrderReconciliation::missing_at_exchange(
+    const std::unordered_set<std::uint64_t>& known,
+    const std::vector<ExchangeOrder>& exchange_open) {
+  std::vector<ExchangeOrder> missing;
+  for (const auto& xo : exchange_open) {
+    if (known.find(xo.clordid.value) == known.end()) missing.push_back(xo);
+  }
+  return missing;
+}
+
+std::vector<ClOrdId> OrderReconciliation::unknown_at_exchange(
+    const std::vector<ClOrdId>& engine_open, const std::vector<ExchangeOrder>& exchange_open) {
+  std::unordered_set<std::uint64_t> at_exchange;
+  for (const auto& xo : exchange_open) at_exchange.insert(xo.clordid.value);
+  std::vector<ClOrdId> unknown;
+  for (const ClOrdId id : engine_open) {
+    if (at_exchange.find(id.value) == at_exchange.end()) unknown.push_back(id);
+  }
+  return unknown;
+}
+
 }  // namespace brindco

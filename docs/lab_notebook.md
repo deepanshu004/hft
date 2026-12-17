@@ -94,6 +94,220 @@ So **L2 and L3 target the 333 ns compute path and the tails/throughput** (e.g. b
 fsync floor. Correctness unchanged: 25/25 green, release + ASan/UBSan; exactly-once holds
 (OrderSent is durable before any order leaves, now via the group-commit barrier).
 
+## Round 2a — L2 first attempt (DISCARDED): flat, cache-friendly order book
+
+> **Discarded and reverted.** This was the first thing tried under the "L2" label; it was a
+> near-null latency result (below) because Round 1 had already taken the book cache-warm, so the
+> change was reverted (`order_book` is back to the committed `std::map`/`std::list`). Kept here as
+> a recorded dead end. L2 was then redefined as the async output pipeline — see Round 2b, which is
+> the adopted L2.
+
+**Hypothesis.** The `std::map<price,Level>` / `std::list<order>` book causes the tail and the
+burst stall via tree-node + list-node allocation and pointer-chasing; a flat structure takes
+book_update p50 417→~50 ns and collapses p99.9 / max.
+
+**Change.** Each side is now one contiguous `std::vector` of *aggregated* levels `{price,total,
+count}`, kept sorted ascending; per-order detail moves to the id-keyed index. No per-order node,
+no per-level tree node; the vectors are reserved once (no per-tick allocation); best-of-book is
+O(1) (a vector end); `apply` is a binary search over contiguous memory. Deliberately **not** a
+direct-mapped price array: on this 5-paise sparse grid that would be ~80 % empty and ~0.5 MB/book,
+evicting cache — the sorted vector keeps the whole hot book in a few KB (L1-resident).
+
+**Measured** (A18, same command, same session; A/B against the map book, 4× flat runs; ns):
+
+| book_update | L1 map/list | L2 flat |
+|---|---|---|
+| p50 | 83 | **83** (no change) |
+| p99 | 209 | 208–250 |
+| p99.9 | 1,166 | **750–958** |
+| max | 968,833 | 1.2–1.9 M (noise) |
+
+tick_to_trade p50 36,541 → 36,792 (unchanged — fsync-bound). compute path p50 374 → 374 ns.
+
+**Finding — a near-null result, recorded as required.**
+1. **No p50 win.** book_update p50 is **83 ns on both.** book_update is one interval between two
+   `mono_ns()` reads; at the median the op is a cache-warm find/binary-search of a few ns, so we
+   are measuring the *clock*, not the book. The hypothesised 417→50 ns was relative to **Round 0**.
+2. **L1 had already captured it.** book_update fell 417→83 ns between Round 0 and L1 even though
+   L1 only changed the journal. The mechanism is almost certainly **cache residency**: Round 0's
+   per-tick 3.9 ms `F_FULLFSYNC` evicted the book between ticks (cold-cache 417 ns); moving
+   durability to a background thread keeps it warm. The book's big win was a *side effect of the
+   durability fix*, not the data structure.
+3. **Modest tail win.** L2 p99.9 ~850 ns vs 1,166 ns (~25 % lower, consistent across 4 runs) — the
+   allocation-free contiguous layout does trim the tail.
+4. **max is noise.** Both ~1–2 ms single-sample outliers (first-touch faults on the reserved
+   buffers / E-core preemption during the 100k/s burst), not the structure. Unpinned heterogeneous
+   cores make max unreliable here (see the machine caveat).
+
+**Verdict.** L2 is a **robustness / code-quality change** — allocation-free, O(1) best-of-book,
+L1-resident — with a **modest p99.9 improvement, not the dramatic p50 win** the Round-0-relative
+hypothesis implied, because L1 already took the book cache-warm. Correctness unchanged: **25/25
+release + ASan/UBSan**, deterministic output identical (reconstruction / full_run). This sharpens
+L3: book micro-opt has hit diminishing returns; the remaining compute cost is **measurement
+overhead itself** (the `mono_ns()` reads), so TSC/`mach_absolute_time` timestamping and busy-poll
+are the real L3 levers.
+
+## Round 2b — L2 (adopted): async output pipeline (LMAX Disruptor)
+
+**Hypothesis.** Round 1 showed tick-to-trade is **durability-bound**: the engine thread blocks
+~38 µs on `wait_durable()` before it can send, and processes zero ticks while it waits. A single
+order cannot reach the wire faster than one `fsync` (durable-before-send is mandatory) — so the
+win is not single-order latency but **getting the fsync and the network off the engine thread**:
+free the engine to keep deciding, raise the sustainable throughput, and stop the tail from
+collapsing when orders arrive faster than one-per-fsync.
+
+**Change.** An LMAX-Disruptor-style async output path (opt-in via `set_output_pipeline`; L1
+synchronous path stays the default, so Driver 1 determinism and every existing test are
+unchanged). New `pipeline/` module: a cache-line-padded `Sequence`, a preallocated SPSC ring,
+and a multicast ring — all lock-free, allocation-free after construction. `AsyncOutputPipeline`
+wires one producer (the engine thread) to two busy-spinning consumers:
+- **Journal thread** — drains the ring, writes the batch, issues **one** `fsync` (adaptive group
+  commit: the batch is however much has arrived), then advances an **atomic durability
+  watermark** (its own ring cursor).
+- **Network sender** — transmits each order only once the watermark has passed it. Durable-
+  before-send is enforced by the sender gating on the journal cursor — correct by construction,
+  not by a second barrier.
+
+The engine calls `publish()` and returns; business state (OMS/risk/portfolio) stays single-writer
+on the engine thread. In-flight (published-but-unfilled) orders are **reserved** against the
+position limit so racing ahead of fills cannot over-trade a limit the synchronous path respected;
+the reservation is released on fill/cancel/reject. Consumers busy-spin (never sleep) — the HFT
+trade of a dedicated core for low, predictable latency.
+
+The **inbound** report path is lock-free too: the engine's report queue is now a preallocated SPSC
+ring (was a `std::deque`), so the ingress/sender thread hands execution reports to the engine with
+no mutex and no per-report allocation, and `pump()` on the engine thread is the sole consumer and
+sole mutator of state. So in L2 the whole engine is lock-free and allocation-free on both the
+inbound and outbound paths.
+
+**Measured** (`make pipeline-bench`; A18 Pro; 20k orders/scenario; identical workload, race-free;
+representative run, ns unless stated — tails are noisy on these unpinned heterogeneous cores):
+
+| scenario | metric | L1 (sync barrier) | L2 (pipeline) |
+|---|---|---|---|
+| **flood** (all at t0) | throughput | 41k orders/s | **239k orders/s (5.8×)** |
+| | tick_to_wire p99.9 | 482 ms | **84 ms** |
+| | engine busy / group | 40,000 | **166 (244× less)** |
+| | fsyncs | ~10k | **5 (4000 orders/fsync)** |
+| **paced 100 µs** (sustainable) | tick_to_wire p50 | **36,000** | 73,000 |
+| | tick_to_wire p99.9 | **400,000** | 718,000 |
+| | engine busy / group | 36,000 | **542 (66× less)** |
+| **paced 50 µs** (aggressive) | tick_to_wire p50 | 40,000 | 62,000 |
+| | tick_to_wire p99.9 | 46,000,000 | **332,000 (140× lower)** |
+| | throughput | 37k orders/s | **40k orders/s** |
+
+**Finding — honest, three-sided.**
+1. **Engine decoupling achieved decisively.** The engine thread's time per order group drops from
+   ~38 µs (blocked on fsync) to a few hundred ns (just the publishes) — **66–304× less** engine
+   occupancy, consistently. This is the stated goal of L2 and it lands.
+2. **Throughput and tail under load are much better.** Group commit amortizes thousands of orders
+   into one fsync (vs L1's ~one-per-order), so L2 sustains ~5.8× the throughput and, when orders
+   arrive faster than one-per-fsync, L1's tail collapses to tens of ms while L2 stays sub-ms
+   (140× better p99.9 at the aggressive pace). L1 couples the arrival rate to the fsync latency;
+   L2 does not.
+3. **No free lunch on single-order latency — and we do not pretend otherwise.** At a *comfortably
+   sustainable* rate L2's median tick_to_wire is slightly **higher** (73 vs 36 µs): L2 pays one
+   fsync **plus** a cross-thread handoff, where L1 pays just the fsync on one thread. Durable-
+   before-send means neither can beat one fsync. Per the brief, tick-to-wire keeps the **same
+   measurement boundary** as L1's old tick-to-trade (tick arrival → order on the wire); the new
+   `tick_to_decision` metric is reported **separately** and never relabelled as tick-to-trade.
+
+**Verdict.** L2 is adopted as the async output pipeline. It trades a few tens of µs of median
+latency for a nearly-free engine thread, ~6× throughput headroom, and a tail that survives bursts
+— the right trade for a system whose L1 floor is the fsync, not the compute. Correctness unchanged:
+**29/29 release + ASan/UBSan** (new `ring_test`, `pipeline_test`, `engine_l2_test`,
+`report_ingress_test`); durable-before-send proven directly; the lock-free SPSC inbound ring proven
+cross-thread; the journal replays to rebuild exact state; L1 path and Driver 1 determinism untouched
+(L2 is opt-in).
+
+## Round 3 — L3 (adopted): mmap journal + send-immediately
+
+**Hypothesis.** Round 1 established the floor: tick-to-trade is **durability-bound** at one
+`fsync` (~37 µs), and L2 confirmed a single order cannot beat one fsync while durable-before-send
+holds. The only way below the fsync floor is the one Round 1 named explicitly — **relax durability
+to asynchronous** and accept a bounded sent-but-not-yet-device-durable window. If the journal
+append becomes a `memcpy` into a memory-mapped file (~100 ns, no syscall) and the order is sent
+*immediately* (no durability gate), order-to-send should drop from tens of µs to the sub-µs
+compute floor, with device durability batched on a background thread and the power-loss window
+closed by exchange reconciliation.
+
+**Change.** An mmap output path (opt-in via `set_mmap_pipeline`; L1/L2 unchanged and still the
+defaults, so every existing test and Driver 1 determinism are untouched):
+1. **`MmapJournal`** — a preallocated file (macOS `fcntl(F_PREALLOCATE)` + `ftruncate`;
+   `posix_fallocate` on Linux) mapped `MAP_SHARED`. `append()` is `memcpy` of a magic-framed
+   record + an atomic bump of a page-cache watermark: **no `write()`/`fsync` syscall, no lock, no
+   allocation.** Replay stops at the magic (the preallocated tail is zero-filled, so plain EOF
+   can't terminate it).
+2. **Async durability thread** — owned by the journal, best-effort pinned, `msync(MS_ASYNC)` in
+   batches (every few ms or every N bytes), publishing a second *synced* watermark. Never on the
+   order path.
+3. **`MmapOutputPipeline`** — the engine thread write-aheads the event (memcpy) then hands the
+   order to a lock-free SPSC ring; a **sender thread transmits immediately, with no durability
+   gate** (unlike L2). The order is page-cache durable before it is sent.
+4. **Deterministic ClOrdIds** — `engine_id` (high 16 bits) + monotonic counter (low 48), so every
+   order is identifiable and reproducible after a restart and two engines never collide.
+5. **Order-level exchange reconciliation** — after replay, any order live at the venue (an Order
+   Mass Status response) but absent from the journal is re-adopted by ClOrdId (recreated, marked
+   sent, counted in-flight, never resent). This is the backstop that makes the weaker durability
+   safe. (The FIX logon/ResendRequest *wire protocol* is out of scope — this project has no FIX
+   stack — so the status set is supplied at the port boundary, modeled on the existing TCP-2
+   `QueryMessage`.)
+
+**Durability contract — the deliberate trade.** L1/L2 are *fsync-before-send* (survive power
+loss). L3 is *page-cache-before-send*: an order survives a **process crash** (the kernel still
+flushes the dirty page) but a **power loss / kernel panic** can lose the un-`msync`'d tail. That
+window is closed on restart by reconciliation. This is weaker than L1/L2 — stated plainly, chosen
+on purpose, as Round 1 predicted.
+
+**Measured** (`make pipeline-bench`; A18 Pro; 20k orders/scenario; identical workload, race-free;
+representative run, ns unless stated — tails noisy on these unpinned heterogeneous cores):
+
+*Journal append, before vs after (100k appends, isolated from send):*
+
+| mechanism | mean | p50 | p99 |
+|---|---|---|---|
+| baseline `FileJournal` (write + `F_FULLFSYNC`) | ~3,950,000 | 3,992,042 | 6,711,458 |
+| L1 `AsyncJournal` (enqueue under mutex) | 94 | 42 | 125 |
+| **L3 `MmapJournal` (memcpy + atomic)** | **51.8** | **41** | **42** |
+
+*Order-to-send, L1 vs L2 vs L3 (same arrival boundary as the old tick-to-trade):*
+
+| scenario | metric | L1 (sync) | L2 (gated) | L3 (mmap) |
+|---|---|---|---|---|
+| **paced 100 µs** (sustainable) | tick_to_wire p50 | 39,208 | 75,792 | **333** |
+| | tick_to_wire p99.9 | 8,782,333 | 6,465,333 | **3,891,417** |
+| | engine busy / group | 39,042 | 542 | **292** |
+| **paced 50 µs** (aggressive) | tick_to_wire p50 | 593,667 | 68,334 | **750** |
+| | tick_to_wire p99.9 | 46,035,292 | **1,987,625** | 9,472,750 |
+| **flood** (all at t0) | throughput | 48k/s | 187k/s | **3.5M/s** |
+| | tick_to_wire p50 | 217,608,459 | 89,582,625 | **2,819,250** |
+
+**Finding — honest, four-sided.**
+1. **Append hits the target.** mmap append is **~52 ns mean (p50 41)** — below the ~100 ns goal,
+   ~750× under L1's enqueue+fsync barrier and ~76,000× under the synchronous baseline. The fsync
+   is gone from the order path entirely.
+2. **Order-to-send collapses to the compute floor.** At a sustainable rate L3's median tick_to_wire
+   is **333 ns vs L1's 39 µs (~118×)** and L2's 76 µs — because nothing waits for durability. This
+   is the sub-µs the fsync floor forbade, and it is only reachable by relaxing durability.
+3. **Throughput is in a different class** (3.5M vs 48k orders/s under flood): the engine never
+   blocks and the sender is the only serializer.
+4. **No free lunch — two honest costs.** (a) **Weaker durability:** page-cache-before-send, not
+   device-before-send; a power loss can lose the un-synced tail, recovered via reconciliation, not
+   the journal alone. (b) **Worse extreme tail under sustained overload:** at the aggressive pace
+   L3's tick_to_wire p99.9 (9.5 ms) is *higher* than L2's (2.0 ms) — L2's durability gate paces the
+   sender and smooths bursts, L3's ungated sender lets a burst pile up on the single link (and
+   these unpinned P/E cores add jitter). Median wins by orders of magnitude; the far tail is the
+   price.
+
+**Verdict.** L3 is adopted as the mmap + send-immediately path — the deliberate durability
+relaxation Round 1 identified as the only way past the fsync floor, with reconciliation as the
+safety net. It is the right trade where median order-to-send and append cost dominate; where the
+worst-case tail or power-loss durability matters more, L2 (durable-before-send) remains the choice,
+and both stay in the tree, opt-in. Correctness: **32/32 release + ASan/UBSan** (new
+`mmap_journal_test`, `engine_l3_test`, `order_reconciliation_test`); mmap replay rebuilds exact
+state and stops at the zero tail; reconciliation re-adopts a lost-send order by ClOrdId; L1/L2 and
+Driver 1 determinism untouched (L3 is opt-in).
+
 ## Planned rounds (hypotheses — to be measured in the optimization phase)
 
 > Each round: hypothesis → change → measured result, including the dead ends. Risk stays in
@@ -106,12 +320,17 @@ fsync floor. Correctness unchanged: 25/25 green, release + ASan/UBSan; exactly-o
 - **L2 — flat, cache-friendly order book.** Hypothesis: `std::map`/`std::list` cause the tail and
   the 10.7 ms burst stall via pointer-chasing and allocation. Change: flat array indexed by
   price level (SoA), preallocated, no per-tick allocation. Expected: book_update p50 417→~50 ns,
-  p99.9 and max collapse.
-- **L3 — micro-architecture.** Hypothesis: once L1/L2 land, the remaining cost is queueing,
-  cache and measurement overhead. Change: busy-poll the report path (drop the deque),
-  **128-byte** cache-line alignment / false-sharing fixes, batch processing, TSC/`mach_absolute_time`
-  timestamping (the `mono_ns()` calls themselves cost ~20-40 ns each), P-core affinity where
-  macOS permits. Expected: shave the remaining µs and tighten the tails.
+  p99.9 and max collapse. **Explored then DISCARDED — see Round 2a. Outcome: p50 unchanged (83 ns,
+  timer-overhead floor); p99.9 ~25 % lower; max noise-bound. L1 had already captured the book's
+  cache win, so this was a near-null latency result; reverted. L2 was redefined as the async output
+  pipeline — see Round 2b (adopted).**
+- **L3 — micro-architecture (original plan).** Hypothesis: once L1/L2 land, the remaining cost is
+  queueing, cache and measurement overhead. Change: busy-poll the report path (drop the deque),
+  cache-line alignment / false-sharing fixes, batch processing, TSC/`mach_absolute_time`
+  timestamping, P-core affinity where macOS permits. **Partly folded into L2** (the inbound report
+  path is already a busy-poll lock-free SPSC ring; consumers busy-spin; cursors are cache-line
+  isolated). **Redefined for the adopted L3** below: the one lever Round 1 said actually moves the
+  p50 is relaxing durability, so L3 became the mmap journal + send-immediately path — see Round 3.
 
 ## Why p99.9 and max, not the mean
 

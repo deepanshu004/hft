@@ -16,7 +16,7 @@ proto::ReportMessage report(ClOrdId id, proto::ReportType t, std::int64_t fill_q
 }  // namespace
 
 int main() {
-  OrderManager om(1);
+  OrderManager om;  // engine_id 0 => legacy 1,2,3,... numbering
   const InstrumentId inst{1};
 
   // ClOrdId is minted monotonically; orders start PendingNew.
@@ -63,6 +63,14 @@ int main() {
 
   // Reports for an unknown order are ignored (no crash).
   om.apply_report(report(ClOrdId{999}, proto::ReportType::Ack));
+
+  // Deterministic ClOrdIds: a nonzero engine_id goes in the high 16 bits, the counter in the low
+  // 48, so two engines never collide and an id decodes back to (engine_id, counter).
+  OrderManager om7(7);
+  const ClOrdId e = om7.create(OrderIntent{inst, Side::Buy, Price{1}, Qty{1}}, Timestamp{0});
+  CHECK(e.value == ((std::uint64_t{7} << OrderManager::kCounterBits) | 1));
+  CHECK((e.value >> OrderManager::kCounterBits) == 7);
+  CHECK((e.value & OrderManager::kCounterMask) == 1);
 
   RETURN_TEST_RESULT();
 }

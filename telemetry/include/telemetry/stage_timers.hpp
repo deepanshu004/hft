@@ -26,7 +26,8 @@ struct StageTimers {
   Histogram risk;            // pre-trade risk check (per order leg)
   Histogram journal_write;   // durable write-ahead OrderSent (per order leg)
   Histogram order_send;      // gateway submit over the link (per order leg)
-  Histogram tick_to_trade;   // tick received -> both legs sent (per order-producing tick)
+  Histogram tick_to_trade;   // tick received -> both legs sent (per order-producing tick) [L1]
+  Histogram tick_to_decision; // tick received -> decision published to the ring (per tick) [L2]
 
   void reserve(std::size_t n) {
     feed_decode = Histogram(n);
@@ -36,6 +37,7 @@ struct StageTimers {
     journal_write = Histogram(n);
     order_send = Histogram(n);
     tick_to_trade = Histogram(n);
+    tick_to_decision = Histogram(n);
   }
 };
 

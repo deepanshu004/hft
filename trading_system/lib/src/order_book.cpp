@@ -5,6 +5,8 @@
 namespace brindco {
 
 void OrderBook::apply(const proto::MdMessage& m) {
+  // std::fprintf(stderr, "Order Book Function Started");
+  
   switch (m.type) {
     case proto::MdType::Add:
       do_add(m.book_order, m.side, m.price, m.qty);
