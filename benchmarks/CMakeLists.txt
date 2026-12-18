@@ -14,3 +14,10 @@ target_link_libraries(pipeline_bench PRIVATE
   brindco::pipeline
   Threads::Threads
   brindco_flags)
+
+# 5.6 — the price of a microsecond: a rival contests the same opportunities after a fixed delay.
+add_executable(rival_sweep rival_sweep.cpp)
+target_link_libraries(rival_sweep PRIVATE
+  brindco::exchange_simulator
+  brindco::trading_system
+  brindco_flags)

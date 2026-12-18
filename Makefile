@@ -7,7 +7,7 @@
 #   make asan       build + test with AddressSanitizer + UBSan
 #   make clean      remove the build tree
 
-.PHONY: all configure build test bench pipeline-bench sim net-demo net-demo-paced debug asan clean
+.PHONY: all configure build test bench sweep pipeline-bench sim net-demo net-demo-paced print_logs debug asan clean
 
 # Tag for the benchmark results CSV, e.g.  make bench LABEL=soa-orderbook
 LABEL ?= run
@@ -25,6 +25,9 @@ test: build
 
 bench: build
 	./build/release/benchmarks/latency_bench --label "$(LABEL)"
+
+sweep: build
+	./build/release/benchmarks/rival_sweep --label "$(LABEL)"
 
 pipeline-bench: build
 	./build/release/benchmarks/pipeline_bench
