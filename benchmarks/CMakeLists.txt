@@ -21,3 +21,10 @@ target_link_libraries(rival_sweep PRIVATE
   brindco::exchange_simulator
   brindco::trading_system
   brindco_flags)
+
+# 5.6 live validation — the same race resolved by the real exchange's FIFO matching.
+add_executable(rival_live rival_live.cpp)
+target_link_libraries(rival_live PRIVATE
+  brindco::exchange_simulator
+  brindco::trading_system
+  brindco_flags)
