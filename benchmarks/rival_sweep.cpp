@@ -65,13 +65,13 @@ std::vector<Opp> collect_opportunities(std::size_t messages) {
 
 struct Cfg {
   std::int64_t rival_latency = 50'000;   // fixed rival reaction time (ns)
-  std::int64_t your_base = 40'000;       // our measured tick-to-trade (ns) — the "you are here" marker
+  std::int64_t your_base = 292;           // OUR MEASURED tick-to-wire p50 (ns), L3; override --your-base
   std::int64_t window = 200'000;         // opportunity lifetime (ns); liquidity decays over it
   std::int64_t liquidity = 50;           // units available at the dislocated price
   std::int64_t your_qty = 10;
   std::int64_t rival_qty = 50;           // >= liquidity => winner-takes-all; smaller => winner-takes-most
   std::int64_t cost_paise = 0;           // per-unit trading cost
-  std::int64_t sweep_max = 200'000;      // sweep your latency 0..sweep_max (ns)
+  std::int64_t sweep_max = 100'000;      // add artificial delay 0..sweep_max (ns) to our real latency
   int points = 41;
   std::size_t messages = 200'000;
 };
@@ -137,8 +137,11 @@ int main(int argc, char** argv) {
               static_cast<long long>(c.window / 1000), static_cast<long long>(c.liquidity),
               static_cast<long long>(c.your_qty), static_cast<long long>(c.rival_qty),
               c.rival_qty >= c.liquidity ? "  (winner-takes-all)" : "  (winner-takes-most)");
-  std::printf("max profit if we capture everything = Rs %.0f\n\n", max_profit_rupees);
-  std::printf("  your_latency(us)   delta_vs_rival(us)   capture(%%)     profit(Rs)\n");
+  std::printf("max profit if we capture everything = Rs %.0f\n", max_profit_rupees);
+  std::printf("our engine's REAL tick-to-wire = %lld ns (0 added delay); the sweep below ADDS "
+              "artificial delay to that.\n\n",
+              static_cast<long long>(c.your_base));
+  std::printf("  added_delay(us)   your_latency(us)   delta_vs_rival(us)   capture(%%)   profit(Rs)\n");
 
   std::filesystem::path rp(results);
   std::error_code ec;
@@ -146,31 +149,35 @@ int main(int argc, char** argv) {
   const bool existed = std::filesystem::exists(rp);
   std::ofstream csv(results, std::ios::app);  // append so curves for different rivals accumulate
   if (csv && !existed) {
-    csv << "label,rival_latency_us,your_latency_us,delta_us,capture_pct,profit_rupees\n";
+    csv << "label,rival_latency_us,added_delay_us,your_latency_us,delta_us,capture_pct,profit_rupees\n";
   }
 
   const double step = static_cast<double>(c.sweep_max) / (c.points - 1);
-  double your_here_capture = 0.0;
   for (int k = 0; k < c.points; ++k) {
-    const std::int64_t your_lat = static_cast<std::int64_t>(step * k);
+    const std::int64_t delay = static_cast<std::int64_t>(step * k);
+    const std::int64_t your_lat = c.your_base + delay;  // our real latency + artificial delay
     const double fill = your_fill(your_lat, c);
     const double capture_pct = 100.0 * fill / static_cast<double>(c.your_qty);
     const double profit_rupees =
         fill * static_cast<double>(total_edge - c.cost_paise * static_cast<std::int64_t>(opps.size())) / 100.0;
 
-    std::printf("  %14lld   %+17lld   %9.1f   %12.0f\n", static_cast<long long>(your_lat / 1000),
+    std::printf("  %14lld   %14lld   %+17lld   %9.1f   %10.0f%s\n",
+                static_cast<long long>(delay / 1000), static_cast<long long>(your_lat / 1000),
                 static_cast<long long>((your_lat - c.rival_latency) / 1000), capture_pct,
-                profit_rupees);
-    if (csv) csv << label << ',' << (c.rival_latency / 1000) << ',' << (your_lat / 1000) << ','
-                 << ((your_lat - c.rival_latency) / 1000) << ',' << capture_pct << ','
-                 << profit_rupees << '\n';
+                profit_rupees, k == 0 ? "   <- our engine, no added delay" : "");
+    if (csv) csv << label << ',' << (c.rival_latency / 1000) << ',' << (delay / 1000) << ','
+                 << (your_lat / 1000) << ',' << ((your_lat - c.rival_latency) / 1000) << ','
+                 << capture_pct << ',' << profit_rupees << '\n';
   }
 
-  // Where our real engine sits on the curve.
-  your_here_capture = 100.0 * your_fill(c.your_base, c) / static_cast<double>(c.your_qty);
-  std::printf("\nAt our current engine latency (%lldus) vs a %lldus rival: capture %.0f%%.\n",
-              static_cast<long long>(c.your_base / 1000),
-              static_cast<long long>(c.rival_latency / 1000), your_here_capture);
+  const double real_capture = 100.0 * your_fill(c.your_base, c) / static_cast<double>(c.your_qty);
+  const std::int64_t headroom = c.rival_latency - c.your_base;  // delay we could add before the knee
+  std::printf("\nAt our engine's REAL speed (%lld ns) vs a %lld us rival: capture %.0f%%.\n",
+              static_cast<long long>(c.your_base), static_cast<long long>(c.rival_latency / 1000),
+              real_capture);
+  std::printf("We are %lld us AHEAD of the rival -- we could add ~%lld us of delay before we even "
+              "reach the knee.\n",
+              static_cast<long long>(headroom / 1000), static_cast<long long>(headroom / 1000));
   std::printf("Knee is at delta=0 (your latency == rival's). Once comfortably ahead, extra speed "
               "captures nothing more.\n");
   std::printf("Curve written to %s\n", results.c_str());
