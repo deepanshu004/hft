@@ -1,0 +1,1982 @@
+<mxfile host="app.diagrams.net" pages="27">
+  <diagram name="1. System Architecture" id="page1">
+    <mxGraphModel grid="0" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" parent="1" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" value="1 · System Architecture — as implemented" vertex="1">
+          <mxGeometry height="34" width="1200" x="40" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" parent="1" style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" value="Two processes (Driver 2) sharing one engine core. Single-writer state; I/O on edge threads. Driver 1 collapses the same core to one deterministic thread. UDP = market data · TCP 1 = orders/reports · TCP 2 = query/recovery." vertex="1">
+          <mxGeometry height="20" width="1500" x="40" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#555555;fillColor=none;verticalAlign=top;align=left;fontStyle=1;fontSize=13;" value="Exchange process" vertex="1">
+          <mxGeometry height="425" width="360" x="40" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="StreamGenerator seeded&amp;nbsp;&lt;div&gt;(1M-msg stream : 100k/s burst → 20k/s)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="300" x="70" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;fontStyle=1;" value="MatchingEngine FIFO match · RestingBook returns Ack/Fill/Reject" vertex="1">
+          <mxGeometry height="64" width="300" x="70" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="TCP 1 listener orders in / reports out" vertex="1">
+          <mxGeometry height="50" width="300" x="70" y="329" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="TCP 2 listener retransmit / query server" vertex="1">
+          <mxGeometry height="50" width="300" x="70" y="416" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" edge="1" parent="1" source="n5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;dashed=1;strokeColor=#999999;fontSize=10;fontColor=#777777;" target="n6" value="apply_md">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" edge="1" parent="1" source="n5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;dashed=1;strokeColor=#999999;fontSize=10;fontColor=#777777;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="220" y="330" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n12" edge="1" parent="1" source="n6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;dashed=1;strokeColor=#999999;fontSize=10;fontColor=#777777;" target="n8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" parent="1" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;strokeColor=#555555;fillColor=none;verticalAlign=top;align=left;fontStyle=1;fontSize=13;" value="EMSX process  (trading_system/app/emsx_client.cpp)  —  Hybrid Single Writer" vertex="1">
+          <mxGeometry height="870" width="1020" x="520" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e6f0ff;strokeColor=#6c8ebf;verticalAlign=top;align=left;fontStyle=1;fontSize=12;opacity=60;" value="Ingress threads (I/O only — enqueue, never mutate state)" vertex="1">
+          <mxGeometry height="150" width="980" x="540" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="UDP ingress thread recv data&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;· Parse and Decode Data&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="54" width="230" x="560" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="TCP-1 report ingress thread FrameParser → reports" vertex="1">
+          <mxGeometry height="40" width="230" x="560" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" parent="1" style="shape=process;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" value="EventQueue (mutex + condvar deque) MarketData · Report · EOS" vertex="1">
+          <mxGeometry height="90" width="230" x="867" y="192" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" edge="1" parent="1" source="n15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;dashed=1;strokeColor=#82b366;fontSize=11;fontColor=#557733;" target="n17" value="push">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" edge="1" parent="1" source="n16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;dashed=1;strokeColor=#82b366;fontSize=11;fontColor=#557733;" target="n17" value="push">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff3e6;strokeColor=#d79b00;verticalAlign=top;align=left;fontStyle=1;fontSize=12;opacity=60;" value="&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;Writer thread  —  the SINGLE WRITER of all engine state (TradingEngine)" vertex="1">
+          <mxGeometry height="421" width="980" x="540" y="329" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" value="Writer loop: pop event seq-gap check" vertex="1">
+          <mxGeometry height="54" width="210" x="550" y="346" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="MarketDataHandler&amp;nbsp;&lt;div&gt;seq / dup&lt;/div&gt;" vertex="1">
+          <mxGeometry height="48" width="150" x="580" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="n23" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="OrderBook (stock, future)" vertex="1">
+          <mxGeometry height="48" width="150" x="860" y="448" as="geometry" />
+        </mxCell>
+        <mxCell id="YOxN9bctHQeeqenpgmPp-8" edge="1" parent="1" source="n24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="n25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="YOxN9bctHQeeqenpgmPp-9" connectable="0" parent="YOxN9bctHQeeqenpgmPp-8" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" value="Signal" vertex="1">
+          <mxGeometry relative="1" x="-0.1773" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n24" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="StrategyEngine arb signal" vertex="1">
+          <mxGeometry height="48" width="150" x="1157" y="448" as="geometry" />
+        </mxCell>
+        <mxCell id="n25" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="OrderManager (OMS)" vertex="1">
+          <mxGeometry height="54" width="150" x="1157" y="542" as="geometry" />
+        </mxCell>
+        <mxCell id="n26" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;" value="RiskManager 6 checks" vertex="1">
+          <mxGeometry height="54" width="150" x="954" y="542" as="geometry" />
+        </mxCell>
+        <mxCell id="YOxN9bctHQeeqenpgmPp-10" edge="1" parent="1" source="n27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="n28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n27" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;" value="KillSwitch" vertex="1">
+          <mxGeometry height="54" width="150" x="756" y="542" as="geometry" />
+        </mxCell>
+        <mxCell id="n28" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="OrderGateway exactly-once" vertex="1">
+          <mxGeometry height="54" width="150" x="576" y="542" as="geometry" />
+        </mxCell>
+        <mxCell id="n29" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="PortfolioManager positions / P&amp;L" vertex="1">
+          <mxGeometry height="48" width="190" x="1041" y="664" as="geometry" />
+        </mxCell>
+        <mxCell id="n30" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="RecoveryManager + Reconciliation" vertex="1">
+          <mxGeometry height="48" width="200" x="686" y="667" as="geometry" />
+        </mxCell>
+        <mxCell id="n32" edge="1" parent="1" source="n17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.859;entryY=-0.002;entryDx=0;entryDy=0;entryPerimeter=0;" target="n21" value="pop">
+          <mxGeometry relative="1" x="0.3145" as="geometry" />
+        </mxCell>
+        <mxCell id="n33" edge="1" parent="1" source="n21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" target="n22" value="on_market_data">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="655" y="430" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n34" edge="1" parent="1" source="n22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" target="n23" value="apply">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n35" edge="1" parent="1" source="n23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" target="n24" value="evaluate">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n37" edge="1" parent="1" source="n25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" target="n26" value="check">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n38" edge="1" parent="1" source="n26" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" target="n27" value="pass">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n42" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eafaea;strokeColor=#82b366;verticalAlign=top;align=left;fontStyle=1;fontSize=12;opacity=60;" value="Output path (mmap)  —  durability + network OFF the writer" vertex="1">
+          <mxGeometry height="170" width="980" x="540" y="797" as="geometry" />
+        </mxCell>
+        <mxCell id="n45" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="msync thread batched device sync" vertex="1">
+          <mxGeometry height="54" width="250" x="1132" y="833" as="geometry" />
+        </mxCell>
+        <mxCell id="n47" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Kernel page cache" vertex="1">
+          <mxGeometry height="60" width="250" x="854" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="n51" edge="1" parent="1" source="n45" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;dashed=1;strokeColor=#999999;fontSize=10;fontColor=#777777;exitX=0.481;exitY=0.987;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" target="YOxN9bctHQeeqenpgmPp-2" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="840" y="832" as="sourcePoint" />
+            <mxPoint x="1249" y="902" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n52" edge="1" parent="1" source="n45" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;dashed=1;strokeColor=#999999;fontSize=10;fontColor=#777777;" target="n47" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n54" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;dashed=1;dashPattern=1 3;strokeColor=#9673a6;fontSize=11;fontColor=#6a4c93;fontStyle=1;" target="n15" value="UDP multicast market data">
+          <mxGeometry relative="1" x="0.2242" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="220" y="218.3" />
+            </Array>
+            <mxPoint x="220" y="330" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n56" edge="1" parent="1" source="n8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;fontSize=11;fontColor=#3b5a80;fontStyle=1;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="n16" value="TCP 1  exec reports">
+          <mxGeometry relative="1" x="-0.032" y="-16" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="370" y="345.9" />
+              <mxPoint x="440" y="345.9" />
+              <mxPoint x="440" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n57" edge="1" parent="1" source="n21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;dashed=1;strokeColor=#b85450;fontSize=11;fontColor=#8a3b36;fontStyle=1;" target="n9" value="TCP 2  retransmit (gap)">
+          <mxGeometry relative="1" x="-0.4066" y="16" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="443" y="383" />
+              <mxPoint x="443" y="441" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="YOxN9bctHQeeqenpgmPp-2" parent="1" style="whiteSpace=wrap;html=1;shape=mxgraph.basic.document" value="Disk File" vertex="1">
+          <mxGeometry height="50" width="52" x="1226" y="912" as="geometry" />
+        </mxCell>
+        <mxCell id="YOxN9bctHQeeqenpgmPp-6" edge="1" parent="1" source="n20" style="endArrow=classic;html=1;rounded=0;defaultLabelBackgroundColor=page;labelPadding=0 4;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;exitX=0.447;exitY=0.996;exitDx=0;exitDy=0;exitPerimeter=0;" target="n47" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="921" y="757" as="sourcePoint" />
+            <mxPoint x="971" y="707" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="YOxN9bctHQeeqenpgmPp-7" parent="1" style="text;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;color: rgb(85, 119, 51); font-family: Helvetica; font-size: 11px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: nowrap; background-color: rgb(255, 255, 255); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; float: none; display: inline !important;&quot;&gt;(write-ahead)&lt;/span&gt;" vertex="1">
+          <mxGeometry height="36" width="147" x="946.9970967741934" y="766.0047311827956" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="2.1 Market Data Handler" id="page2">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="MarketDataHandler — decode &amp; sequence-gap detection" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="File: trading_system/.../market_data_handler.hpp · runs in the single writer · the EMSX &#39;Market Data Handler&#39; box." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="MarketDataHandler" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="560" y="250" width="380" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="UDP datagram / MdMessage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="150" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="on_bytes / on_message" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="Decoded{msg,status,gap}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="150" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="→ OrderBook.apply" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="gap [from,to]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="230" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="→ Recovery (TCP 2)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="Responsibilities • Decode wire bytes → MdMessage (Driver 2) / pass-through (Driver 1) • Track next-expected sequence per channel • Classify each message: Ok · Gap · Duplicate • On gap, report missing [from,to] range for TCP-2 recovery • resync(channel, next_seq) after retransmission" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="90" y="560" width="430" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="Key data structures / state • expected_: channel → next expected seq (unordered_map) • Status enum {Ok, Gap, Duplicate} • Stateful hot part lives in the single writer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffaf0;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="545" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="Interacts with • OrderBook (applies Ok messages) • RecoveryManager / writer loop (gap → retransmit) • TradingEngine.on_market_data (caller)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fbf6ff;strokeColor=#9673a6;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="Duplicates are dropped (stale ticks); gaps are healed by retransmission (Driver 1 harness / TCP 2 in Driver 2), then the book applies what arrived." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="90" y="470" width="1420" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="2.2 OrderBook" id="page3">
+    <mxGraphModel dx="1270" dy="880" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" parent="1" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" value="OrderBook — reconstructed per-instrument book (projection)" vertex="1">
+          <mxGeometry height="34" width="1200" x="40" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" parent="1" style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" value="File: trading_system/.../order_book.hpp · one per instrument (stock, future) · a projection folded from market data." vertex="1">
+          <mxGeometry height="20" width="1500" x="40" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="OrderBook" vertex="1">
+          <mxGeometry height="150" width="380" x="560" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" value="MdMessage (Ok)" vertex="1">
+          <mxGeometry height="54" width="220" x="240" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" edge="1" parent="1" source="n5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" target="n4" value="apply">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="best_bid / best_ask" vertex="1">
+          <mxGeometry height="54" width="230" x="1090" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" edge="1" parent="1" source="n4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" target="n7" value="→ StrategyEngine">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="mid price" vertex="1">
+          <mxGeometry height="54" width="230" x="1090" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" edge="1" parent="1" source="n4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" target="n9" value="→ RiskManager reference">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" value="Responsibilities • apply(MdMessage): Add / Modify / Cancel / Trade • Maintain bids &amp; asks by price level with per-order detail • best_bid / best_ask / qty_at / depth / live_orders • verify() invariant check (used in tests) • Unknown-id ops tolerated as no-ops (fault tolerance)" vertex="1">
+          <mxGeometry height="300" width="430" x="90" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffaf0;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" value="Key data structures / state • bids_/asks_: std::map&lt;price, Level&gt;  (baseline) • Level: std::list&lt;Entry&gt; + total qty • index_: order id → Locator (O(1) modify/cancel) • NOT journaled — rebuilt from feed/snapshot" vertex="1">
+          <mxGeometry height="300" width="470" x="545" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fbf6ff;strokeColor=#9673a6;align=left;verticalAlign=top;fontSize=11;" value="Interacts with • StrategyEngine.evaluate (reads top of book) • TradingEngine.mid_of (risk reference price) • L2 explored a flat/SoA book — reverted (see 5.5)" vertex="1">
+          <mxGeometry height="300" width="470" x="1040" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" parent="1" style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" value="Baseline std::map/std::list. 5.5 found its burst-time node allocation is the tail stall behind the 09:15 incident; L1 kept it cache-warm." vertex="1">
+          <mxGeometry height="60" width="1420" x="90" y="470" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="2.3 StrategyEngine" id="page4">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="StrategyEngine — cash-futures arbitrage" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="File: trading_system/.../strategy_engine.hpp · deliberately simple strategy; the case is about the engine, not the alpha." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="StrategyEngine" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="560" y="250" width="380" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="stock &amp; future OrderBook" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="150" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="evaluate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="Signal{legs[2], direction, edge}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="150" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="→ OMS / on_signal" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="Responsibilities • evaluate(stock, future) → optional&lt;Signal&gt; • Fire once per opportunity (rising edge, debounced) • Edge beyond fair basis vs entry threshold • Emit TWO legs priced to cross for immediate fill • legs[0] is always the (contested) future leg" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="90" y="560" width="430" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="Key data structures / state • StrategyConfig: fair_basis=5.00, entry=0.50, qty=10 • in_opportunity_ (debounce flag) • Signal.direction: +1 future rich / -1 cheap" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffaf0;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="545" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="Interacts with • OrderBook (inputs) • TradingEngine.on_signal (consumer) • Reused verbatim by the 5.6 rival benchmarks" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fbf6ff;strokeColor=#9673a6;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="Same StrategyEngine instance type drives the live engine AND the competitor bot, so the rival contests identical opportunities (5.6)." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="90" y="470" width="1420" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="2.4 OrderManager (OMS)" id="page5">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="OrderManager (OMS) — identity &amp; lifecycle" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="File: trading_system/.../order_manager.hpp · owns the ClOrdId idempotency key and the order state machine." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="OrderManager (OMS)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="560" y="250" width="380" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="OrderIntent" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="150" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="create" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="ReportMessage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="230" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="apply_report" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="Order + state" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="150" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="→ Gateway / Portfolio" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="open_orders / all_ids" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="230" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="→ Recovery" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="Responsibilities • create(intent) → PendingNew (BEFORE risk runs) • Mint deterministic ClOrdId: engine_id&lt;&lt;48 | counter • mark_rejected / mark_sent transitions • apply_report: Ack/Fill/Partial/Cancel/Reject by ClOrdId • create_with_id for replay &amp; re-adoption" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="90" y="560" width="430" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="Key data structures / state • orders_: ClOrdId → Order{state, filled, exch_order} • engine_prefix_ (engine_id&lt;&lt;48), next_counter_ • OrderState: PendingNew→Sent→Working→Filled… • Deterministic ids reproduce after restart" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffaf0;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="545" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="Interacts with • RiskManager (checked after create) • OrderGateway (submit admitted orders) • RecoveryManager / OrderReconciliation (by ClOrdId)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fbf6ff;strokeColor=#9673a6;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="Orders are created before risk so a reject is still a first-class, auditable object — no silent holes." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="90" y="470" width="1420" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="2.5 RiskManager" id="page6">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="RiskManager — pre-trade gate (fail-closed)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="File: trading_system/.../risk_manager.hpp · every order crosses it; limits live in config, not code." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="RiskManager" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="560" y="250" width="380" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="OrderIntent + position + ref" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="150" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="check" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="ok()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="150" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="→ KillSwitch → Gateway" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="RiskReject reason" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="230" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="→ OMS.mark_rejected" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="Responsibilities • check(intent, position, reference, now) → Status • Size · Notional · Position · PriceBand · Rate · Restricted • StaleInputs: no reference price ⇒ REJECT (fail closed) • Order-rate = rolling 1-second window of admitted orders • L2/L3: position includes in-flight reservation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="90" y="560" width="430" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="Key data structures / state • RiskLimits: max_order_qty, notional, position, •    price_band_bps, max_orders_per_sec (from config) • recent_order_ns_: deque (1s rate window) • restricted_: set of instrument ids" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffaf0;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="545" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="Interacts with • TradingEngine (single writer — unbypassable) • PortfolioManager (current position input) • OrderBook via mid_of (reference price)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fbf6ff;strokeColor=#9673a6;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="Structurally unbypassable: the only path to the gateway runs through the writer, and the writer runs risk first. Reject reasons are journaled." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="90" y="470" width="1420" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="2.6 PortfolioManager" id="page7">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="PortfolioManager — positions, cash, P&amp;L" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="File: trading_system/.../portfolio_manager.hpp · folds fills into net position and cash per instrument." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="PortfolioManager" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="560" y="250" width="380" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="Fill / PartialFill report" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="150" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="on_fill" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="position" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="150" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="→ RiskManager" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="P&amp;L / exposure" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="230" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="→ EOD report" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="Responsibilities • on_fill(inst, side, price, qty): update net + cash • position(inst) → signed net • cash_paise / total_cash_paise • mark_to_market(inst, mark) = cash + net*mark" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="90" y="560" width="430" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="Key data structures / state • pos_: instrument → {net, cash} • Updated only from confirmed fills • Feeds the risk position &amp; notional checks" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffaf0;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="545" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="Interacts with • TradingEngine.on_exec_report (fills) • RiskManager (position limit input) • Reconciliation (EOD engine-vs-exchange)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fbf6ff;strokeColor=#9673a6;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="Only real (confirmed) fills move position here; in-flight orders are tracked separately as reservations in the engine (L2/L3)." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="90" y="470" width="1420" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="2.7 Journal" id="page8">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="Journal — append-only event store (3 implementations)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="File: journal/ · the source of truth. Split append() / wait_durable() enables group commit while keeping durable-before-send." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="Journal" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="560" y="250" width="380" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="EngineEvent (serialized)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="150" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="append" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="OrderSent barrier" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="230" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="wait_durable" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="durable watermark" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="150" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="→ Gateway / Sender" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="replay(path, fn)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="230" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="→ recovery" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="Responsibilities • append(record) → durability sequence (no I/O stall for Async/Mmap) • wait_durable(seq): block past the write-ahead barrier • FileJournal: write + F_FULLFSYNC per append (baseline) • AsyncJournal (L1): enqueue → bg thread → ONE fsync/batch • MmapJournal (L3): memcpy into mmap + atomic watermark" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="90" y="560" width="430" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="Key data structures / state • JournalRecord{seq, ts, type, payload bytes} • AsyncJournal: deque + mutex + 2 condvars + bg thread • MmapJournal: MAP_SHARED preallocated file, •    cache_watermark_ + synced_watermark_ (msync thread)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffaf0;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="545" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="Interacts with • TradingEngine.journal_event (writer) • AsyncOutputPipeline / MmapOutputPipeline • recover_from / recover_from_mmap (replay)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fbf6ff;strokeColor=#9673a6;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="Durability ladder: F_FULLFSYNC (platter) → fsync (device, L1) → page-cache + async msync (L3). Each step is a measured trade in 5.5/5.7." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="90" y="470" width="1420" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="2.8 RecoveryManager &amp; Reconciliation" id="page9">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="RecoveryManager + Reconciliation — restart safety" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Files: recovery_manager.hpp, reconciliation.hpp · resolve in-flight orders after a crash; never blind-resend." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="RecoveryManager + Reconciliation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="560" y="250" width="380" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="journal replay" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="150" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="note_sent/terminal" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="Exchange order set (TCP 2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="230" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="reconcile" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="in_flight ClOrdIds" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="150" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="→ TCP-2 query" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="re-adopt by ClOrdId" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="230" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="→ OMS (never resend)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="Responsibilities • RecoveryManager: track sent-but-unresolved (in-flight) set • note_sent / note_terminal / in_flight() • OrderReconciliation.missing_at_exchange (lost-send window) • OrderReconciliation.unknown_at_exchange (operator break) • Reconciliation.compare: EOD engine vs exchange positions" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="90" y="560" width="430" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="Key data structures / state • state_: ClOrdId → sent-but-unresolved (bool) • ExchangeOrder{clordid, exch_order, qty, filled} • PositionBreak{instrument, engine, exchange}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffaf0;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="545" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="Interacts with • TradingEngine.recover_from* then reconcile_with_exchange • OrderManager.create_with_id (re-adoption) • OrderGateway.mark_already_sent (idempotency)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fbf6ff;strokeColor=#9673a6;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="Re-adoption matches by deterministic ClOrdId and marks the order already-sent, so the L3 power-loss window is closed without ever double-trading." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="90" y="470" width="1420" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="2.9 KillSwitch" id="page10">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="KillSwitch — firm-wide stop" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="File: trading_system/.../kill_switch.hpp · a single armed flag, checked in the writer before any order reaches the gateway." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="KillSwitch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="560" y="250" width="380" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="control command / breach" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="150" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="arm/disarm" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="armed state" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="150" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="→ decision path" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="cancel open orders" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="230" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="→ Gateway (L1)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="Responsibilities • arm() / disarm() / armed() • Checked last in the decision path (before publish/send) • Armed ⇒ every new order is rejected • Orchestrator also cancels open orders on arm (L1) • Arm record is made durable before it is relied on" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="90" y="560" width="430" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="Key data structures / state • armed_: bool (one truth, read by every layer) • KillActivated / KillDeactivated journaled events • L3: wait_synced on the kill record (device durable)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffaf0;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="545" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="Interacts with • TradingEngine.arm_kill / disarm_kill • RiskManager path (reject when armed) • Journal (durable kill record)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fbf6ff;strokeColor=#9673a6;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="Deterministic halt: the check and the send are on the same thread, in order, so no order escapes after the switch trips." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="90" y="470" width="1420" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="2.10 OrderGateway" id="page11">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="OrderGateway — exactly-once submission" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="File: trading_system/.../order_gateway.hpp · the last hop before the ExchangeLink; enforces no-duplicate-send." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="OrderGateway" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="560" y="250" width="380" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="admitted Order" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="150" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="submit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="OrderSent (durable)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="230" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="precondition" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="OrderMessage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="150" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="→ ExchangeLink (TCP 1 / in-proc)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="Responsibilities • submit(order, link): send unless ClOrdId already sent • cancel(order, link) • mark_already_sent(id) — seeded from journal on recovery • was_sent / sent_count" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="90" y="560" width="430" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="Key data structures / state • sent_: set of ClOrdId already transmitted • Idempotent: replaying an intent won&#39;t re-send • Recovery seeds sent_ from OrderSent events" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffaf0;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="545" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="Interacts with • TradingEngine (write-ahead OrderSent BEFORE submit) • ExchangeLink port (TcpExchangeLink / InProcess) • RecoveryManager (already-sent on restart)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fbf6ff;strokeColor=#9673a6;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="Three mechanisms together give exactly-once: durable OrderSent (write-ahead) + gateway dedup + resolve-by-query on restart." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="90" y="470" width="1420" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="2.11 Execution Pipelines" id="page12">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="Output Pipelines — AsyncOutputPipeline (L2) &amp; MmapOutputPipeline (L3)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Files: async_output_pipeline.hpp, mmap_output_pipeline.hpp · opt-in sinks that move durability + network off the writer." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="Output Pipelines" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="560" y="250" width="380" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="OutboundCommand / order" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="150" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="publish" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="TCP 1 / link.send" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="150" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="→ Exchange" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="fsync / msync" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="230" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="→ durable store" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="Responsibilities • Engine publishes a command and returns (never fsyncs/sends) • L2: MulticastRing → journal thread + sender thread • L2 sender gates on durability watermark (durable-before-send) • L3: MmapJournal + SPSC send ring; sender sends immediately • L3 inline_send: send on engine thread (no ring/sender)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="90" y="560" width="430" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="Key data structures / state • L2: MulticastRing&lt;OutboundCommand,32768&gt;, 2 cursors •    journal_cursor_ (durability), sender_cursor_ • L3: SpscRing&lt;SendItem,32768&gt; + MmapJournal watermarks • In-flight reservations guard the position limit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffaf0;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="545" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="Interacts with • TradingEngine.set_output_pipeline / set_mmap_pipeline • Journal (AsyncJournal / MmapJournal) • ExchangeLink (network sender)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fbf6ff;strokeColor=#9673a6;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="560" width="470" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="Opt-in and mutually exclusive; default is the synchronous L1 path, so Driver 1 determinism and every test are unchanged." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="90" y="470" width="1420" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="3.1 Init &amp; Startup" id="page13">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="3.1 · Application initialization &amp; startup" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Covers brief topics: application initialization and startup (Driver 1 &amp; Driver 2)" style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="Driver 1 — deterministic_sim (authoritative, single thread)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e6f0ff;strokeColor=#6c8ebf;verticalAlign=top;align=left;fontStyle=1;fontSize=12;opacity=60;" vertex="1" parent="1">
+          <mxGeometry x="60" y="110" width="520" height="760" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="Start Harness(config)" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="180" y="150" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="StreamGenerator: pre-generate seeded 1M-msg stream + opportunities" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="180" y="245" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="Build MatchingEngine (ground-truth book)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="180" y="340" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="async_journal?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="180" y="435" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="AsyncJournal (L1)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="180" y="530" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="InProcessExchangeLink → engine.deliver_report" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="180" y="625" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="Construct TradingEngine (books, OMS, risk…)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="180" y="720" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="run(): replay stream in timestamp order" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="180" y="815" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n9" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n10" target="n11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n11" target="n12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" value="FileJournal (sync)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="430" y="440" width="130" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;fontSize=11;fontColor=#8a3b36;" edge="1" parent="1" source="n8" target="n20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" value="Driver 2 — exchange_server + emsx_client (two processes)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff3e6;strokeColor=#d79b00;verticalAlign=top;align=left;fontStyle=1;fontSize=12;opacity=60;" vertex="1" parent="1">
+          <mxGeometry x="620" y="110" width="900" height="760" as="geometry" />
+        </mxCell>
+        <mxCell id="n23" value="Start exchange_server" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="150" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n24" value="Generate stream · TCP1/TCP2 listeners · wait 15s" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="245" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n25" value="Start emsx_client" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="340" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n26" value="ignore SIGPIPE · bind UDP · connect TCP1 &amp; TCP2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="740" y="435" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n27" value="AsyncJournal(L1) · construct TradingEngine" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="740" y="530" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n28" value="spawn UDP ingress + TCP-report ingress threads" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="740" y="625" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n29" value="Writer loop begins: pop EventQueue" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="740" y="720" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n30" value="Exchange publishes MD (1 injected gap)" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="815" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n31" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n23" target="n24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n32" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n24" target="n25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n33" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n25" target="n26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n34" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n26" target="n27">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n35" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n27" target="n28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n36" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n28" target="n29">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n37" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n29" target="n30">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n38" value="connected" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;fontSize=11;fontColor=#3b5a80;fontStyle=1;" edge="1" parent="1" source="n24" target="n25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n39" value="Legend" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#aaaaaa;verticalAlign=top;align=left;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="120" width="250" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="n40" value="" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1310" y="144" width="30" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="n41" value="start/end" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1348" y="142" width="194" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n42" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1310" y="170" width="30" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="n43" value="engine module" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1348" y="168" width="194" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n44" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1310" y="196" width="30" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="n45" value="async / thread" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1348" y="194" width="194" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n46" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1310" y="222" width="30" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="n47" value="decision" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1348" y="220" width="194" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n48" value="" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1310" y="248" width="30" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="n49" value="durable store" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1348" y="246" width="194" height="20" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="3.2 Market Data Processing" id="page14">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="3.2 · Market-data processing (hot path: tick → trade)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Covers brief topics: market data processing" style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="Tick arrives (on_market_data)" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="120" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="t0 — start stage timer (5.5)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="206" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="MarketDataHandler.on_message sequence / duplicate check" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="292" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="status?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="378" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="OrderBook.apply(msg) (stock or future)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="464" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="StrategyEngine.evaluate(stock, future)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="550" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="signal?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="636" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="on_signal(sig) → order pipeline (3.5)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="722" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="pump(): drain report ring → apply (3.7)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="808" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="return" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="894" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n9" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n10" target="n11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n11" target="n12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n12" target="n13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n23" value="Duplicate → drop (return)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="600" y="345" width="220" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n24" value="Gap → recover (3.3)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="420" width="220" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n25" value="no signal → skip to pump" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="600" y="850" width="220" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n26" value="Duplicate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;fontSize=11;fontColor=#8a3b36;" edge="1" parent="1" source="n7" target="n23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n27" value="Gap" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;fontSize=11;fontColor=#8a3b36;" edge="1" parent="1" source="n7" target="n24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n28" value="Ok" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n29" value="none" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;fontSize=11;fontColor=#8a3b36;" edge="1" parent="1" source="n10" target="n25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n30" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n25" target="n12">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="710" y="980" />
+              <mxPoint x="400" y="980" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n31" value="Per-stage timers record feed_decode, book_update, strategy (5.5). The whole chain runs on the single writer thread." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#bbbbbb;align=left;verticalAlign=top;fontSize=11;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="540" width="300" height="120" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="3.3 Sequence-gap recovery" id="page15">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="3.3 · Market-data sequence-gap detection &amp; recovery" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Covers brief topics: market data sequence gap detection and recovery (UDP → TCP 2)" style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="MD message seq = S" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="120" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="S vs expected E" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="204" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="Gap: S &gt; E missing [E, S-1]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="288" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="recover_gap(channel, E, S-1)  [writer thread]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="372" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="Send QueryMessage{Retransmit} over TCP 2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="456" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="Receive retransmitted MD frames" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="540" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="engine.on_market_data(each)  (book stays consistent)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="624" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="expected = S + 1 ; apply current message" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="708" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="resume live feed" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="792" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n9" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n10" target="n11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n11" target="n12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" value="S &lt; E → duplicate, drop" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="600" y="210" width="220" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" value="S == E → in order, apply directly" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="600" y="285" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n23" value="behind" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;fontSize=11;fontColor=#8a3b36;" edge="1" parent="1" source="n5" target="n21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n24" value="equal" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;dashed=1;strokeColor=#82b366;fontSize=11;fontColor=#557733;" edge="1" parent="1" source="n5" target="n22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n25" value="ahead" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n26" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n22" target="n11">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="710" y="312" />
+              <mxPoint x="540" y="716" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n27" value="Driver 1: the harness retransmits the dropped packets. Driver 2: the exchange&#39;s TCP-2 server replays [from,to]. Either way the gap is healed, not ignored — drops=0/gaps=0 in the final report mean recovery kept up." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#bbbbbb;align=left;verticalAlign=top;fontSize=11;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="360" width="320" height="150" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="3.4 Strategy evaluation" id="page16">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="3.4 · Strategy evaluation &amp; signal generation" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Covers brief topics: strategy evaluation and signal generation" style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="evaluate(stock, future)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="120" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="both books have best bid &amp; ask?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="204" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="basis = future_mid − stock_mid" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="288" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="edge = |basis − fair_basis|" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="372" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="edge ≥ entry_threshold?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="456" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="already in_opportunity_?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="540" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="set in_opportunity_ = true direction = sign(basis − fair)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="624" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="build 2 legs: future + stock, priced to cross, qty=10" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="708" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="return Signal{legs,direction,edge}" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="792" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n9" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n10" target="n11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n11" target="n12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" value="no reference → return none" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="600" y="205" width="230" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" value="edge &lt; threshold → clear in_opportunity_; none" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="600" y="440" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n23" value="still same opportunity → debounce; none" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="600" y="525" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n24" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;fontSize=11;fontColor=#8a3b36;" edge="1" parent="1" source="n5" target="n21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n25" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;fontSize=11;fontColor=#8a3b36;" edge="1" parent="1" source="n8" target="n22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n26" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;fontSize=11;fontColor=#8a3b36;" edge="1" parent="1" source="n9" target="n23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n27" value="no (rising edge)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n9" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n28" value="Fires once per opportunity (rising edge). legs[0] is always the future leg — the contested one in 5.6." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#bbbbbb;align=left;verticalAlign=top;fontSize=11;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="620" width="320" height="90" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="3.5 Order creation → risk → submit" id="page17">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="3.5 · Order creation, pre-trade risk &amp; submission (L1 synchronous)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Covers brief topics: complete order creation and submission · pre-trade risk validation and rejection" style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="on_signal(sig): for each of 2 legs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="120" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="OMS.create(intent) → PendingNew mint ClOrdId" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="198" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="journal OrderCreated" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="276" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="RiskManager.check(intent, pos, ref, now)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="354" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="risk ok?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="432" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="KillSwitch.armed?" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="510" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="journal OrderSent (write-ahead)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="588" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="OMS.mark_sent · recovery.note_sent collect leg; track barrier seq" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="666" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="wait_durable(barrier) — ONE group commit" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="744" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="OrderGateway.submit(order, link) per leg" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="822" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="orders on the wire (exactly-once)" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="900" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n9" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n10" target="n11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n11" target="n12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n12" target="n13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n24" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n13" target="n14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n25" value="mark_rejected(reason) journal OrderRiskRejected (continue next leg)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="430" width="240" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="n26" value="mark_rejected(KILL) journal · continue" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="520" width="240" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n27" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;fontSize=11;fontColor=#8a3b36;" edge="1" parent="1" source="n8" target="n25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n28" value="armed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;fontSize=11;fontColor=#8a3b36;" edge="1" parent="1" source="n9" target="n26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n29" value="clear" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n9" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n30" value="The ONLY fsync on the hot path is the single group-commit barrier (both legs), and only real outbound orders pay it — rejects are journaled but cost no disk wait. Write-ahead: OrderSent durable BEFORE any order leaves." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#bbbbbb;align=left;verticalAlign=top;fontSize=11;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="610" width="330" height="150" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="3.6 Order Lifecycle" id="page18">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="3.6 · Order lifecycle &amp; state transitions" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Covers brief topics: order lifecycle and state transitions (OrderState state machine)" style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="PendingNew (created in OMS)" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="120" y="300" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="Rejected (risk/kill — terminal)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="120" y="460" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="Sent (write-ahead + sent)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="400" y="300" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="Working (exchange ack)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="680" y="300" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="PartiallyFilled" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="940" y="300" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="Filled (terminal)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="300" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="Canceled (terminal)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="940" y="470" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="Unknown (restart: Sent, no terminal)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="400" y="470" width="210" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="resolve via TCP-2 query (never blind resend)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="400" y="600" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="risk no / kill" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;fontSize=11;fontColor=#8a3b36;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="approved" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="Ack" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="PartialFill" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" value="PartialFill" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1030" y="260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n18" value="final Fill" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" value="Fill (full)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="770" y="240" />
+              <mxPoint x="1290" y="240" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n20" value="Canceled" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" value="Canceled" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" value="crash / restart" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;fontSize=11;fontColor=#8a3b36;" edge="1" parent="1" source="n6" target="n11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n11" target="n12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n24" value="already live → re-adopt" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n12" target="n7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="640" y="627" />
+              <mxPoint x="770" y="390" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n25" value="Every transition emits a journaled event (OrderCreated/Sent/Acked/Filled/Canceled/RejectedByExchange). Replaying them rebuilds exact state. The idempotency key is the deterministic ClOrdId." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#bbbbbb;align=left;verticalAlign=top;fontSize=11;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="120" y="720" width="900" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="n26" value="Legend" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#aaaaaa;verticalAlign=top;align=left;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="470" width="250" height="124" as="geometry" />
+        </mxCell>
+        <mxCell id="n27" value="" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1190" y="494" width="30" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="n28" value="initial" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1228" y="492" width="194" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n29" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1190" y="520" width="30" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="n30" value="in-flight / working" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1228" y="518" width="194" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n31" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1190" y="546" width="30" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="n32" value="terminal (good)" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1228" y="544" width="194" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n33" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1190" y="572" width="30" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="n34" value="terminal bad / danger" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1228" y="570" width="194" height="20" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="3.7 Execution reports" id="page19">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="3.7 · Execution-report processing (fills, cancels, rejects, positions)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Covers brief topics: execution report processing · full &amp; partial fill handling · order cancellation &amp; rejection · portfolio &amp; position updates" style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="report arrives → deliver_report() push to SPSC report ring" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="120" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="pump() [writer]: try_pop each report" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="212" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="exec_id already seen?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="304" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="OMS.apply_report(r) by ClOrdId" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="396" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="report type?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="488" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="journal event · update state" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="580" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="duplicate exec_id → drop" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="620" y="300" width="220" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;fontSize=11;fontColor=#8a3b36;" edge="1" parent="1" source="n6" target="n15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" value="no (insert)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" value="Ack → Working recovery.note_terminal" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="980" y="390" width="260" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" value="Fill/Partial → Portfolio.on_fill(+/-) release reservation (L2/L3)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="980" y="470" width="260" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" value="Canceled → release in-flight" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="980" y="560" width="260" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" value="Reject → release in-flight" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="980" y="640" width="260" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" value="Ack" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n18" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n24" value="Fill/Partial" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n25" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n19" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n26" value="Canceled" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n27" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n20" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n28" value="Reject" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n29" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n21" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n30" value="De-dup by FIX ExecID makes reports idempotent under duplicate / out-of-order delivery. Only confirmed fills move Portfolio position; terminal reports clear the recovery in-flight set." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#bbbbbb;align=left;verticalAlign=top;fontSize=11;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="120" y="760" width="820" height="90" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="3.8 MMAP journal &amp; sync" id="page20">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="3.8 · MMAP journal write, background sync &amp; inline/async send (L3)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Covers brief topics: MMAP journal writing and background synchronization · adaptive inline/asynchronous execution" style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="publish_order(seq, event, order)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="280" y="120" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="MmapJournal.append = memcpy frame + atomic bump cache_watermark (no syscall ~52ns)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="280" y="212" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="inline_send mode?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="280" y="304" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="INLINE: link.send() on engine thread (no ring, lowest tail; blocks if link blocks)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="280" y="396" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="order on the wire" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="280" y="488" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="ASYNC: push SendItem → SPSC ring" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="600" y="308" width="250" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="Network Sender thread pops → link.send() IMMEDIATELY (already page-cache durable)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="600" y="390" width="250" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="inline" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="async (default)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;dashed=1;strokeColor=#82b366;fontSize=11;fontColor=#557733;" edge="1" parent="1" source="n6" target="n13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;dashed=1;strokeColor=#82b366;fontSize=11;fontColor=#557733;" edge="1" parent="1" source="n13" target="n14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;dashed=1;strokeColor=#82b366;fontSize=11;fontColor=#557733;" edge="1" parent="1" source="n14" target="n8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="725" y="520" />
+              <mxPoint x="400" y="520" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n19" value="MmapJournal background msync thread" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eafaea;strokeColor=#82b366;verticalAlign=top;align=left;fontStyle=1;fontSize=12;opacity=60;" vertex="1" parent="1">
+          <mxGeometry x="900" y="120" width="560" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" value="wait sync_interval_us OR sync_bytes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="160" width="320" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" value="msync(MS_ASYNC) batch → device" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="230" width="320" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" value="publish synced_watermark" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="300" width="320" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n20" target="n21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n24" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n21" target="n22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n25" value="Durability contract (both modes): page-cache-before-send (survives a process crash), NOT device-before-send (a power loss can lose the un-msync&#39;d tail). That window is closed by reconciliation (3.10). Write-ahead holds in inline mode too: memcpy precedes send on the same thread." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#bbbbbb;align=left;verticalAlign=top;fontSize=11;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="900" y="380" width="560" height="150" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="3.9 Kill switch" id="page21">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="3.9 · Kill-switch activation &amp; deactivation" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Covers brief topics: kill switch activation and deactivation" style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="arm_kill() (command / breach)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="130" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="KillSwitch.arm() — flag set (blocks every new order from here)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="216" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="journal KillActivated" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="302" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="output path?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="388" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="wait durability of kill record (L1 fsync · L2 watermark · L3 msync)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="474" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="L1 only: cancel all open orders via gateway" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="560" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="halted — new orders rejected at risk/kill" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="646" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n9" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" value="disarm_kill()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="760" y="130" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" value="KillSwitch.disarm()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="760" y="216" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" value="journal KillDeactivated" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="760" y="302" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" value="trading resumes" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="760" y="388" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n17" target="n18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n18" target="n19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n19" target="n20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n24" value="The flag is checked LAST in the decision path, on the same thread as the send, so no order escapes after the trip. L3 waits for the kill record to be DEVICE-durable (msync) — the one place L3 pays for the stronger guarantee." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#bbbbbb;align=left;verticalAlign=top;fontSize=11;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="120" y="760" width="900" height="90" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="3.10 Crash recovery &amp; reconciliation" id="page22">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="3.10 · Crash recovery, journal replay, exchange reconciliation &amp; duplicate prevention" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Covers brief topics: crash recovery and journal replay · exchange reconciliation and duplicate-order prevention" style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="Restart after crash" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="120" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="recovery.clear()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="200" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="replay journal (FileJournal / MmapJournal)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="280" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="apply_event per record → rebuild OMS, positions, kill state, in-flight set" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="360" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="OrderSent ⇒ mark_sent + gateway.mark_already_sent (never resend a live order)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="440" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="reconcile_with_exchange(exchange_open) [TCP 2]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="520" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="exchange order unknown to us?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="600" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="re-adopt by ClOrdId: create_with_id, mark_sent, fold in acks/fills, count in-flight" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="680" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="state consistent — resume trading" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="760" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n9" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n10" target="n11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n11" target="n12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" value="known → leave as replayed" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="640" y="560" width="230" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" value="reverse break: we think live, venue didn&#39;t see → operator alert" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="640" y="650" width="250" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n23" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;dashed=1;strokeColor=#82b366;fontSize=11;fontColor=#557733;" edge="1" parent="1" source="n10" target="n21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n24" value="yes (lost-send)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n10" target="n11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n25" value="Duplicate prevention = deterministic ClOrdId + OrderSent write-ahead + gateway dedup + resolve-by-query. Re-adoption recreates the order and marks it already-sent, so the L3 power-loss window closes without double-trading." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#bbbbbb;align=left;verticalAlign=top;fontSize=11;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="940" y="300" width="400" height="150" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="3.11 Competitor bot &amp; latency race" id="page23">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="3.11 · Competitor bot &amp; latency-race simulation (5.6)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Covers brief topics: competitor bot and latency-race simulation" style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="gen_stream(): seeded market data" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="120" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="real StrategyEngine enumerates opportunities (legs[0] = contested future leg)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="204" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="for each opportunity make 2 orders: yours @ t+your_lat, rival @ t+rival_lat" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="288" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="rival_live vs rival_sweep?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="372" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="LIVE: stable_sort by (ts, kind); inject into real MatchingEngine (FIFO)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="456" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="measure our captured share of the future leg" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="540" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="write capture/profit curve (CSV)" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="624" width="240" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n8" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n9" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" value="SWEEP: analytical race with liquidity decay over window" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="640" y="384" width="250" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" value="live" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" value="sweep" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n17" target="n9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="765" y="560" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n21" value="Sweep ADDS artificial delay from our real ~0.3µs speed. Winner-takes-all (thin book) = step at Δ=0; winner-takes-most (deep book / rival qty) = graded decline. Verdict: at ~0.3µs vs a 50µs rival we capture 100% with ~49µs headroom — minute-lived opportunities ⇒ don&#39;t chase microseconds." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#bbbbbb;align=left;verticalAlign=top;fontSize=11;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="640" y="470" width="360" height="170" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="4.0 Baseline" id="page24">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="4 · Performance — Baseline (correctness-first)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Synchronous FileJournal with per-order F_FULLFSYNC. One thread does everything inline." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="tick → book → strategy" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="70" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="OMS + Risk + Kill" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="FileJournal F_FULLFSYNC (platter)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="530" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="Gateway.submit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="760" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="Durability guarantee fsync-before-send to the PLATTER (F_FULLFSYNC). Strongest; survives power loss. Correct but ~3.9 ms per order." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="300" width="480" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="Measurement boundaries tick_to_trade = tick arrival → order on the wire (one thread, synchronous). Per-stage p50/p99/p99.9/max." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="300" width="480" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="Architectural change · removed bottleneck No optimisation. The synchronous per-order F_FULLFSYNC is ~99% of tick-to-trade; std::map book causes the 10.7 ms burst-max tail. Everything else already sub-µs." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="300" width="470" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="Verified benchmark — A18 Pro, risk in the path (ns unless stated) tick_to_trade p50 = 7,656,167 (7.66 ms) p99.9 = 15,945,042 ; max = 24,428,375 journal_write p50 = 3,912,125 (~99%) book_update max = 10,701,167 (burst stall) compute path (decode+book+strat+risk+send) ≈ 300 ns" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;align=left;verticalAlign=top;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="70" y="520" width="1490" height="300" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="4.1 L1" id="page25">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="4 · Performance — L1 (durability off the hot path)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="AsyncJournal group-commit background thread; one fsync per tick instead of per order." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="tick → decision" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="70" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="append (enqueue)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="journal thread ONE fsync / batch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="530" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="wait_durable barrier" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="760" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="Gateway.submit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="990" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="Durability guarantee fsync-before-send to the DEVICE (fsync, not F_FULLFSYNC). Survives process/OS crash; deliberate step down from platter-flush." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="300" width="480" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="Measurement boundaries Same tick_to_trade boundary as baseline (tick → wire). Compute path reported separately." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="300" width="480" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="Architectural change · removed bottleneck Batch both legs → ONE durability barrier; journal write moves to a background group-commit thread. Removed: per-order synchronous flush. Finding: engine is now DURABILITY-BOUND, not compute-bound." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="300" width="470" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="Verified benchmark — A18 Pro, risk in the path (ns unless stated) tick_to_trade p50 = 39,792 (~40 µs)  → ~190× vs baseline p99.9 = 184,875 ; max = 452,709 compute path p50 ≈ 333 ns DEAD END: group commit keeping F_FULLFSYNC only hit ~3.7 ms — the fsync PRIMITIVE was the lever, not batching." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;align=left;verticalAlign=top;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="70" y="520" width="1490" height="300" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="4.2 L2" id="page26">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="4 · Performance — L2 (async output pipeline, LMAX-Disruptor)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="Engine publishes and returns; journal thread + sender thread drain a multicast ring. Inbound reports also a lock-free SPSC ring." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="engine: publish() &amp; return" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="70" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="MulticastRing 32768" style="shape=process;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="journal thread fsync + watermark" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="530" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="sender thread gated on watermark" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="760" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="link.send TCP 1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="990" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="Durability guarantee fsync-before-send, enforced by the sender gating on the journal durability watermark (correct by construction, no 2nd barrier)." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="300" width="480" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="Measurement boundaries tick_to_decision = tick → decision published (engine busy).  tick_to_wire = tick → link.send (same boundary as old tick_to_trade). Reported SEPARATELY." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="300" width="480" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="Architectural change · removed bottleneck fsync + network leave the engine thread entirely → 2 busy-spinning consumers. In-flight orders RESERVED vs position limit. Removed: engine blocking on fsync; tail collapse under burst. Whole engine now lock-free + allocation-free." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="300" width="470" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="Verified benchmark — A18 Pro, risk in the path (ns unless stated) engine busy / order p50 = 542 (66–304× less) throughput (flood) = 239k orders/s (5.8×) tick_to_wire p50 ≈ 73–76 µs (one fsync + handoff) p99.9 under aggressive load 140× better than L1 No free lunch: median tick_to_wire slightly higher than L1." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;align=left;verticalAlign=top;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="70" y="520" width="1490" height="300" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="4.3 L3" id="page27">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" value="4 · Performance — L3 (mmap journal + send-immediately)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="append = memcpy into mmap (no syscall); send immediately; device sync batched on a background msync thread. inline_send sub-mode drops the handoff." style="text;html=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1500" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="engine: memcpy write-ahead" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="70" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="SPSC send ring (async) / inline" style="shape=process;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="sender: send IMMEDIATELY" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="530" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="msync thread batched device sync" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="760" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="link.send" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="990" y="160" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="Durability guarantee page-cache-before-send (survives process crash), NOT device-before-send. Power-loss window closed by exchange reconciliation. Weakest, chosen for latency." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="300" width="480" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="Measurement boundaries Same tick_to_wire boundary. inline_send collapses the cross-thread handoff tail onto the engine thread." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="300" width="480" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="Architectural change · removed bottleneck Relax durability (the only lever below the fsync floor, as L1 predicted). memcpy + atomic watermark; async msync; reconciliation backstop. inline_send removes the handoff for cheap/non-blocking links. Removed: the fsync floor itself." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="300" width="470" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="Verified benchmark — A18 Pro, risk in the path (ns unless stated) mmap append ≈ 52 ns mean (p50 41) — fsync gone from the path tick_to_wire p50 = 333 (async) / 167 (inline)  vs L1 39µs (~118×) engine busy p50 = 292 (async) / 167 (inline) throughput (flood) = 3.5M orders/s Cost: weaker durability; worse extreme tail under sustained overload (async)." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;align=left;verticalAlign=top;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="70" y="520" width="1490" height="300" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

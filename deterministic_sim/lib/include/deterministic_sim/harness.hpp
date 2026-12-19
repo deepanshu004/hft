@@ -6,6 +6,7 @@
 #include <vector>
 
 #include <deterministic_sim/inprocess_exchange_link.hpp>
+#include <deterministic_sim/inprocess_recovery_link.hpp>
 #include <exchange_simulator/matching_engine.hpp>
 #include <exchange_simulator/stream_generator.hpp>
 #include <journal/async_journal.hpp>
@@ -66,6 +67,7 @@ class Harness {
   SimClock clock_{Timestamp{0}};
   std::unique_ptr<Journal> journal_;
   std::unique_ptr<InProcessExchangeLink> link_;
+  std::unique_ptr<InProcessRecoveryLink> recovery_;  // TCP-2 role: retransmit from the stored stream
   std::unique_ptr<TradingEngine> engine_;
 };
 

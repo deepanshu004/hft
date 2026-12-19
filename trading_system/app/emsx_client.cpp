@@ -22,6 +22,7 @@
 #include <trading_system/trading_engine.hpp>
 
 #include "tcp_exchange_link.hpp"
+#include "tcp_recovery_link.hpp"
 
 using namespace brindco;
 
@@ -108,6 +109,12 @@ int main()
   // Construct the trading engine
   TradingEngine engine(cfg, link, journal, clock);
 
+  // Gap recovery is orchestrated by the engine (via the MarketDataHandler); this adapter performs
+  // the actual TCP-2 retransmission requests on the writer thread. The engine detects the gap,
+  // asks for the range, and backfills its book — emsx_client no longer tracks sequence itself.
+  app::TcpRecoveryLink recovery_link(query_conn);
+  engine.set_recovery_link(&recovery_link);
+
   // Initialize threads for — Single-writer architecture
   // After creating the trading engine, the application initializes its event queue and starts the ingress threads.
   EventQueue queue;
@@ -157,47 +164,8 @@ int main()
       }
     } });
 
-  // Synchronous gap recovery over TCP 2 (writer thread only).
-  auto recover_gap = [&](ChannelId ch, std::uint64_t from, std::uint64_t to) -> std::uint64_t
-  {
-    proto::QueryMessage q{};
-    q.type = proto::QueryType::Retransmit;
-    q.channel = ch;
-    q.from_seq = SeqNum{from};
-    q.to_seq = SeqNum{to};
-    std::vector<std::byte> out;
-    wire::append_frame(out, wire::Type::Query, q);
-    if (!query_conn.send_all(out.data(), out.size()))
-      return 0;
-
-    const std::uint64_t need = to - from + 1;
-    std::uint64_t applied = 0;
-    wire::FrameParser fp;
-    std::byte buf[65536];
-
-    while (applied < need)
-    {
-      const ssize_t n = query_conn.recv_some(buf, sizeof(buf), 3000);
-      if (n <= 0)
-        break;
-      fp.feed(buf, static_cast<std::size_t>(n));
-      while (auto f = fp.next())
-      {
-        if (f->type != wire::Type::MarketData)
-          continue;
-        const auto mm =
-            wire::read_payload<proto::MdMessage>(f->payload.data(), f->payload.size());
-        engine.on_market_data(mm);
-        ++applied;
-      }
-    }
-    return applied;
-  };
-
-  // Writer loop (single writer of all engine state).
-  std::uint64_t expected = 1;
-  std::uint64_t recovered = 0;
-  std::size_t gaps = 0;
+  // Writer loop (single writer of all engine state). Sequence/duplicate/gap handling lives in the
+  // engine's MarketDataHandler now — the loop just hands each market-data message to the engine.
   std::size_t md_applied = 0;
   auto last_event = std::chrono::steady_clock::now();
 
@@ -232,21 +200,11 @@ int main()
       continue;
     }
 
-    // MarketData
-    const std::uint64_t seq = e.md.seq.value; // integer sequence number - Detect message missed or Duplicate
-    if (seq < expected)
-      continue; // Duplicate message read
-    if (seq > expected)
-    { // Message Seq Gap Detected and now recover it
-      ++gaps;
-      // Register the gaps - 105 - 108
-      recovered += recover_gap(e.md.channel, expected, seq - 1);
-    }
-    // Trading Engine Fun Call and Internaly it make Market Data Handler module
+    // MarketData. The engine's MarketDataHandler detects duplicates (dropped) and sequence gaps
+    // (recovered synchronously via the TCP-2 recovery link, which backfills the book and gates the
+    // strategy until the feed is whole). No sequence bookkeeping here — one owner, in the engine.
     engine.on_market_data(e.md);
-
     ++md_applied;
-    expected = seq + 1;
   }
 
   running.store(false);
@@ -256,11 +214,12 @@ int main()
   const auto stock_pos = engine.portfolio().position(cfg.stock);
   const auto future_pos = engine.portfolio().position(cfg.future);
   std::fprintf(stderr,
-               "[emsx] done: md_applied=%zu gaps=%zu recovered=%llu orders_sent=%zu  "
-               "position stock=%lld future=%lld\n",
-               md_applied, gaps, static_cast<unsigned long long>(recovered),
-               engine.gateway().sent_count(), static_cast<long long>(stock_pos.value),
-               static_cast<long long>(future_pos.value));
+               "[emsx] done: md_applied=%zu gaps=%llu recovered=%llu retransmit-reqs=%zu "
+               "in_sync=%d orders_sent=%zu  position stock=%lld future=%lld\n",
+               md_applied, static_cast<unsigned long long>(engine.gaps_detected()),
+               static_cast<unsigned long long>(engine.md_recovered()), recovery_link.requests(),
+               engine.feed_in_sync() ? 1 : 0, engine.gateway().sent_count(),
+               static_cast<long long>(stock_pos.value), static_cast<long long>(future_pos.value));
 
   // Keep the journal on disk so the event log can be inspected after the run (it was being
   // deleted here before, which is why no events ever showed up in the file). It is cleared at

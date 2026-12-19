@@ -349,10 +349,13 @@ an inline-fast-path + overflow-queue hybrid) is what keeps the engine safe on a 
 unchanged: **33/33 release + ASan/UBSan** (new `mmap_inline_test` proves inline sends synchronously,
 in order, with write-ahead monotonic before each send, and lossless mmap replay).
 
-## Planned rounds (hypotheses — to be measured in the optimization phase)
+## Appendix — the original plan, preserved (what we set out to do vs. what happened)
 
-> Each round: hypothesis → change → measured result, including the dead ends. Risk stays in
-> the path. Same machine, same command.
+> This is the plan written *before* the optimization phase, kept here verbatim so the record
+> shows how the hypotheses held up. All three rounds have since been executed and measured
+> above; the notes below say where reality diverged from the plan. Each round was run the same
+> way — hypothesis → change → measured result, dead ends included, risk in the path, same
+> machine, same command.
 
 - **L1 — durability off the hot path.** Hypothesis: the fsync, not the logic, is the cost.
   Change: group-commit / background journal thread; the hot path enqueues and crosses a

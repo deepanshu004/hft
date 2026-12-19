@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HFT Rival Simulator</title>
+<style>
+    * {
+        box-sizing: border-box
+    }
+
+    body {
+        margin: 0;
+        background: #f4f6fa;
+        color: #17243a;
+        font: 16px system-ui, sans-serif
+    }
+
+    main {
+        max-width: 1000px;
+        margin: 40px auto;
+        padding: 0 22px
+    }
+
+    h1 {
+        font-size: 32px;
+        margin: 0 0 5px
+    }
+
+    p {
+        color: #607088;
+        margin: 0 0 22px
+    }
+
+    .panel {
+        background: white;
+        border: 1px solid #dce3ec;
+        border-radius: 16px;
+        padding: 24px;
+        margin: 16px 0
+    }
+
+    .levels {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap
+    }
+
+    button {
+        font: inherit;
+        font-weight: 650;
+        padding: 12px 25px;
+        border: 1px solid #d2dae6;
+        border-radius: 9px;
+        background: white;
+        color: #263b56;
+        cursor: pointer
+    }
+
+    button.active,
+    button.run {
+        background: #173e72;
+        color: white;
+        border-color: #173e72
+    }
+
+    .inputs,
+    .results,
+    .percentiles {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-top: 20px
+    }
+
+    label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: #607088
+    }
+
+    input {
+        display: block;
+        width: 100%;
+        margin-top: 6px;
+        padding: 11px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font: inherit;
+        color: #17243a
+    }
+
+    .percentiles {
+        background: #f5f7fa;
+        padding: 15px;
+        border-radius: 10px
+    }
+
+    .percentiles strong {
+        display: block;
+        font-size: 20px;
+        margin-top: 4px
+    }
+
+    .results {
+        grid-template-columns: repeat(2, 1fr)
+    }
+
+    .result {
+        padding: 18px;
+        border: 1px solid #e0e6ee;
+        border-radius: 10px
+    }
+
+    .result strong {
+        display: block;
+        font-size: 34px;
+        margin: 6px 0
+    }
+
+    .ours {
+        color: #087b56
+    }
+
+    .rival {
+        color: #b54747
+    }
+
+    .bar {
+        height: 24px;
+        display: flex;
+        border-radius: 6px;
+        overflow: hidden;
+        margin: 20px 0 8px;
+        background: #b54747
+    }
+
+    .bar div {
+        background: #087b56;
+        transition: width .25s
+    }
+
+    .legend {
+        display: flex;
+        justify-content: space-between;
+        font-size: 14px
+    }
+
+    .chart {
+        width: 100%;
+        height: auto;
+        display: block
+    }
+
+    small {
+        color: #607088;
+        line-height: 1.5;
+        display: block
+    }
+
+    h2 {
+        font-size: 19px;
+        margin: 0 0 12px
+    }
+
+    .run {
+        margin-top: 20px;
+        width: 100%
+    }
+
+    @media(max-width:600px) {
+        main {
+            margin: 20px auto
+        }
+
+        .panel {
+            padding: 16px
+        }
+
+        .inputs {
+            grid-template-columns: 1fr 1fr
+        }
+
+        .levels button {
+            flex: 1;
+            padding: 10px
+        }
+
+        .result strong {
+            font-size: 26px
+        }
+
+        .percentiles strong {
+            font-size: 16px
+        }
+    }
+</style>
+<main>
+    <h1>HFT Rival Simulator</h1>
+    <p>Compare our trading engine against a competing bot.</p>
+    <section class="panel">
+        <div class="levels" id="levels"></div>
+        <div class="percentiles" id="percentiles"></div>
+        <div class="inputs"><label>Rival latency (µs)<input id="bot" type="number" min="0" step="any"
+                    value="50"></label><label>Total opportunities<input id="total" type="number" min="0" step="1"
+                    value="100"></label><label>Buy price (₹)<input id="buy" type="number" min="0" step="any"
+                    value="100"></label><label>Sell price (₹)<input id="sell" type="number" min="0" step="any"
+                    value="101"></label><label>Quantity per trade<input id="qty" type="number" min="0" step="1"
+                    value="10"></label><label>Cost per trade (₹)<input id="cost" type="number" min="0" step="any"
+                    value="0"></label></div><button class="run" id="run">Run test</button>
+    </section>
+    <section class="panel">
+        <h2>Trade results</h2>
+        <div class="results">
+            <div class="result"><label>Our trades won</label><strong class="ours" id="wins"></strong><span
+                    id="ourprofit"></span></div>
+            <div class="result"><label>Rival trades won</label><strong class="rival" id="losses"></strong><span
+                    id="botprofit"></span></div>
+        </div>
+        <div class="bar">
+            <div id="bar"></div>
+        </div>
+        <div class="legend"><span id="capture" class="ours"></span><span id="other" class="rival"></span></div>
+    </section>
+</main>
+<script>
+    const presets = { 'Baseline': [7656.167, 9786.208, 15945.042], L1: [36.541, 66.833, 153.250], L2: [.334, 140.792, 542.250], L3: [.167, 20.667, 169.708] }; let level = 'L3'; const $ = id => document.getElementById(id); const num = id => Math.max(0, Number($(id).value) || 0); const fmt = x => x.toLocaleString('en-IN', { maximumFractionDigits: 2 }); function cdf(r, p) { if (r <= 0) return 0; if (r < p[0]) return 50 * r / p[0]; if (r < p[1]) return 50 + 49 * (r - p[0]) / (p[1] - p[0]); if (r < p[2]) return 99 + .9 * (r - p[1]) / (p[2] - p[1]); return 99.9 } function draw(p, r) { const span = Math.max(p[1], r, 1), X = d => 56 + (d + span) / (2 * span) * 710, Y = v => 210 - v * 1.75; let s = ''; for (let v = 0; v <= 100; v += 25)s += `<path d="M56 ${Y(v)} H766" stroke="#e1e7ef"/><text x="46" y="${Y(v) + 4}" text-anchor="end" fill="#607088" font-size="12">${v}%</text>`; let pts = []; for (let i = 0; i <= 400; i++) { let d = -span + 2 * span * i / 400; pts.push(`${X(d)},${Y(cdf(r - d, p))}`) } s += `<polyline points="${pts.join(' ')}" fill="none" stroke="#087b56" stroke-width="3"/><path d="M${X(0)} 35 V210" stroke="#8a98aa" stroke-dasharray="5 5"/><circle cx="${X(0)}" cy="${Y(cdf(r, p))}" r="5" fill="#173e72"/><text x="56" y="230" fill="#607088" font-size="12">−${fmt(span)} µs</text><text x="411" y="230" text-anchor="middle" fill="#607088" font-size="12">Current setup (0 shift)</text><text x="766" y="230" text-anchor="end" fill="#607088" font-size="12">+${fmt(span)} µs</text><text x="411" y="250" text-anchor="middle" fill="#607088" font-size="12">Additional engine latency (negative = faster)</text>`; $('chart').innerHTML = s } function run() { let p = presets[level], r = num('bot'), n = Math.floor(num('total')), rate = cdf(r, p), w = Math.round(n * rate / 100), l = n - w, profit = (num('sell') - num('buy')) * Math.floor(num('qty')) - num('cost'); $('percentiles').innerHTML = p.map((v, i) => `<div><label>${['P50', 'P99', 'P99.9'][i]}</label><strong>${v.toLocaleString('en-IN', { maximumFractionDigits: 3 })} µs</strong></div>`).join(''); $('wins').textContent = fmt(w); $('losses').textContent = fmt(l); $('ourprofit').textContent = 'Net profit: ₹' + fmt(w * profit); $('botprofit').textContent = 'Net profit: ₹' + fmt(l * profit); $('capture').textContent = 'Our capture: ' + rate.toFixed(2) + '%'; $('other').textContent = 'Rival: ' + (100 - rate).toFixed(2) + '%'; $('bar').style.width = rate + '%'; draw(p, r) } for (const name of Object.keys(presets)) { let b = document.createElement('button'); b.textContent = name; b.className = name === level ? 'active' : ''; b.onclick = () => { level = name; document.querySelectorAll('#levels button').forEach(x => x.classList.toggle('active', x === b)); run() }; $('levels').append(b) } $('run').onclick = run; document.querySelectorAll('input').forEach(x => x.addEventListener('input', run)); run();</script>
+
+</html>

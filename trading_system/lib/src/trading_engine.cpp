@@ -60,29 +60,34 @@ void TradingEngine::on_market_data(const proto::MdMessage& m) {
   const bool timing = timers_.enabled;
   const std::uint64_t t0 = timing ? mono_ns() : 0;
 
-  // MarketDataHandler::Decoded -> auto type
-  // The function checks the message's sequence number and returns its status along with the message.
-  // Not Necessary -> Already we computer and recovered. Later remove this
+  // The MarketDataHandler is the SINGLE OWNER of sequence / duplicate / gap detection. It returns
+  // the message plus its status (Ok / Duplicate / Gap{from,to}); no caller re-implements this.
   const auto d = mdh_.on_message(m);
-  
-  if (d.status == MarketDataHandler::Status::Duplicate) return;  // drop stale/duplicate ticks
-  
+  if (d.status == MarketDataHandler::Status::Duplicate) return;  // stale/replayed tick -> drop
+
   const std::uint64_t t1 = timing ? mono_ns() : 0;
+  if (timing) timers_.feed_decode.record(t1 - t0);
 
-  // A gap is healed by retransmission at the driver level (Driver 1) / via TCP 2 (Driver 2);
-  // here we apply what arrived.
-  books_[m.instrument.value].apply(d.msg);
-
-  const std::uint64_t t2 = timing ? mono_ns() : 0;
-
-  const auto sig = strategy_.evaluate(books_[cfg_.stock.value], books_[cfg_.future.value]);
-  const std::uint64_t t3 = timing ? mono_ns() : 0;
-
-  if (timing) {
-    timers_.feed_decode.record(t1 - t0);
-    timers_.book_update.record(t2 - t1);
-    timers_.strategy.record(t3 - t2);
+  // On a gap the engine ORCHESTRATES recovery: ask the recovery link to retransmit the missing
+  // range, backfill the book with it (book only — we never trade on replayed ticks), and keep the
+  // feed out-of-sync until it is proven whole. A rare cold path; it is bucketed under book_update.
+  if (d.status == MarketDataHandler::Status::Gap) {
+    ++gaps_detected_;
+    recover_gap(m.channel, d.gap_from, d.gap_to);
   }
+
+  books_[m.instrument.value].apply(d.msg);
+  const std::uint64_t t2 = timing ? mono_ns() : 0;
+  if (timing) timers_.book_update.record(t2 - t1);
+
+  // Block the strategy until the book is fully synchronized: an open gap on any channel means the
+  // arb's view of the stock/future books is untrustworthy, so we suppress signal generation.
+  std::optional<Signal> sig;
+  if (out_of_sync_channels_.empty()) {
+    sig = strategy_.evaluate(books_[cfg_.stock.value], books_[cfg_.future.value]);
+  }
+  const std::uint64_t t3 = timing ? mono_ns() : 0;
+  if (timing) timers_.strategy.record(t3 - t2);
 
   // Throttled progress log. on_market_data runs once per tick (up to ~1M times in the demo), so
   // printing every tick would flood the console and distort the latency measurements above.
@@ -115,6 +120,24 @@ void TradingEngine::on_market_data(const proto::MdMessage& m) {
 
   // This processes all pending execution reports stored in the engine's internal report queue.
   pump();
+}
+
+// Synchronous market-data gap recovery. The MarketDataHandler has already reported the missing
+// range; here the engine asks the recovery link (TCP 2 / in-process) to retransmit it and
+// backfills the book in sequence order, WITHOUT running the strategy on those replayed ticks. The
+// channel is marked out-of-sync up front and cleared only if the full range comes back — so a
+// missing recovery link, or a short reply, leaves the strategy suppressed (fail-safe). This runs
+// on the single writer thread; live messages queue at the edge and are processed once we return.
+void TradingEngine::recover_gap(ChannelId channel, std::uint64_t from, std::uint64_t to) {
+  out_of_sync_channels_.insert(channel.value);  // suppress trading until the feed is whole again
+  if (!recovery_link_) return;                   // no recovery wired -> stay out-of-sync (fail-safe)
+  const std::uint64_t need = (to >= from) ? (to - from + 1) : 0;
+  const auto msgs = recovery_link_->request(channel, from, to);
+  for (const auto& mm : msgs) {
+    books_[mm.instrument.value].apply(mm);  // backfill, in sequence order; no strategy, no trading
+    ++md_recovered_;
+  }
+  if (msgs.size() >= need) out_of_sync_channels_.erase(channel.value);  // gap healed
 }
 
 void TradingEngine::on_signal(const Signal& sig) {

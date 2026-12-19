@@ -1,74 +1,111 @@
-// Order Book
-
-books_ = {
-    
-  1: {
-    bids_: {
-      249995: {
-        orders: [
-          { id: 1001, side: "BUY", price: 249995, qty: 100 },
-          { id: 1002, side: "BUY", price: 249995, qty: 50 },
+// TradingEngine.books_ : unordered_map<instrumentId, OrderBook>  → a hash map keyed by instrument
+const books = new Map([
+  [
+    1 /* stock */,
+    {
+      bids: new Map([
+        // sorted by price; best bid = MAX key
+        [
+          249995,
+          {
+            orders: [{ id: 11, side: "buy", price: 249995, qty: 100 }],
+            total: 100,
+          },
         ],
-        total: 150,
-      },
-      249990: {
-        orders: [{ id: 1003, side: "BUY", price: 249990, qty: 200 }],
-        total: 200,
-      },
-    },
-
-    asks_: {
-      250005: {
-        orders: [{ id: 1004, side: "SELL", price: 250005, qty: 150 }],
-        total: 150,
-      },
-      250010: {
-        orders: [{ id: 1005, side: "SELL", price: 250010, qty: 300 }],
-        total: 300,
-      },
-    },
-
-    index_: {
-      1001: { side: "BUY", price_key: 249995, it: Ref1001 },
-      1002: { side: "BUY", price_key: 249995, it: Ref1002 },
-      1003: { side: "BUY", price_key: 249990, it: Ref1003 },
-      1004: { side: "SELL", price_key: 250005, it: Ref1004 },
-      1005: { side: "SELL", price_key: 250010, it: Ref1005 },
-    },
-  },
-
-  2: {
-    bids_: {
-      250495: {
-        orders: [
-          { id: 2001, side: "BUY", price: 250495, qty: 50 },
-          { id: 2002, side: "BUY", price: 250495, qty: 100 },
+      ]),
+      asks: new Map([
+        // sorted by price; best ask = MIN key
+        [
+          250005,
+          {
+            orders: [{ id: 12, side: "sell", price: 250005, qty: 100 }],
+            total: 100,
+          },
         ],
-        total: 150,
-      },
-      250490: {
-        orders: [{ id: 2003, side: "BUY", price: 250490, qty: 80 }],
-        total: 80,
-      },
+      ]),
+      index: new Map([
+        // orderId → { side, priceKey, node }  (O(1) lookup)
+        [11, { side: "buy", priceKey: 249995, node: /* →entry */ null }],
+        [12, { side: "sell", priceKey: 250005, node: null }],
+      ]),
     },
+  ],
 
-    asks_: {
-      250505: {
-        orders: [{ id: 2004, side: "SELL", price: 250505, qty: 200 }],
-        total: 200,
-      },
-      250510: {
-        orders: [{ id: 2005, side: "SELL", price: 250510, qty: 100 }],
-        total: 100,
-      },
+  [
+    2 /* future */,
+    {
+      bids: new Map([
+        [
+          250700,
+          {
+            orders: [{ id: 21, side: "buy", price: 250700, qty: 100 }],
+            total: 100,
+          },
+        ],
+      ]),
+      asks: new Map([
+        [
+          250705,
+          {
+            orders: [{ id: 22, side: "sell", price: 250705, qty: 100 }],
+            total: 100,
+          },
+        ],
+      ]),
+      index: new Map([
+        [21, { side: "buy", priceKey: 250700, node: null }],
+        [22, { side: "sell", priceKey: 250705, node: null }],
+      ]),
     },
+  ],
+]);
 
-    index_: {
-      2001: { side: "BUY", price_key: 250495, it: Ref2001 },
-      2002: { side: "BUY", price_key: 250495, it: Ref2002 },
-      2003: { side: "BUY", price_key: 250490, it: Ref2003 },
-      2004: { side: "SELL", price_key: 250505, it: Ref2004 },
-      2005: { side: "SELL", price_key: 250510, it: Ref2005 },
-    },
-  },
+// access the way the engine does it:
+const stockBook = books.get(1);
+const futureBook = books.get(2);
+// bestBid(stock) = Math.max(...stockBook.bids.keys())  → 249995
+// bestAsk(future)= Math.min(...futureBook.asks.keys()) → 250705
+
+
+
+const OMS = {
+  orders: new Map([
+    [
+      1001, // Client Order ID
+      {
+        clOrdId: 1001,
+        exchangeOrderId: 90001,
+
+        intent: {
+          instrumentId: 1, // Stock
+          side: "BUY",
+          price: 250005,
+          qty: 100
+        },
+
+        filledQty: 40,
+        remainingQty: 60,
+        status: "PARTIALLY_FILLED"
+      }
+    ],
+
+    [
+      1002, // Client Order ID
+      {
+        clOrdId: 1002,
+        exchangeOrderId: 90002,
+
+        intent: {
+          instrumentId: 2, // Future
+          side: "SELL",
+          price: 250700,
+          qty: 100
+        },
+
+        filledQty: 0,
+        remainingQty: 100,
+        status: "ACKNOWLEDGED"
+      }
+    ]
+  ])
 };

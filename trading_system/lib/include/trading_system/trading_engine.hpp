@@ -20,6 +20,7 @@
 #include <trading_system/order_types.hpp>
 #include <trading_system/portfolio_manager.hpp>
 #include <trading_system/ports/exchange_link.hpp>
+#include <trading_system/ports/recovery_link.hpp>
 #include <trading_system/reconciliation.hpp>
 #include <trading_system/recovery_manager.hpp>
 #include <trading_system/risk_manager.hpp>
@@ -58,6 +59,18 @@ class TradingEngine {
 
   void recover_from(const std::string& journal_path);       // rebuild from an L1/L2 (write) log
   void recover_from_mmap(const std::string& journal_path);  // rebuild from an L3 (mmap) log
+
+  // Market-data gap recovery (opt-in, driver-independent). Attach the reliable recovery channel —
+  // TCP 2 in Driver 2, an in-process stream in Driver 1 — and the engine, on a MarketDataHandler
+  // gap, requests the missing range through it, backfills the book, and only resumes trading once
+  // the feed is whole again. Not attached (the default) => a gap leaves the feed out-of-sync and
+  // the strategy is suppressed (fail-safe), matching the historical behaviour for callers with no
+  // recovery wiring. Set before the first tick.
+  void set_recovery_link(RecoveryLink* r) { recovery_link_ = r; }
+  bool feed_in_sync() const { return out_of_sync_channels_.empty(); }
+  std::uint64_t gaps_detected() const { return gaps_detected_; }
+  std::uint64_t md_recovered() const { return md_recovered_; }
+  std::uint64_t md_expected_seq(ChannelId ch) const { return mdh_.expected_seq(ch); }
 
   // Step 2 of recovery: reconcile replayed state against the exchange's live orders (an Order Mass
   // Status response). Any exchange order we do not know — matched by ClOrdId — is re-adopted into
@@ -99,6 +112,7 @@ class TradingEngine {
  private:
   void on_signal(const Signal& sig);          // L1 synchronous output path
   void on_signal_pipelined(const Signal& sig);  // L2 async output path
+  void recover_gap(ChannelId channel, std::uint64_t from, std::uint64_t to);  // backfill a MD gap
   void on_exec_report(const proto::ReportMessage& r);
   std::optional<Price> mid_of(InstrumentId id);
   EngineEvent order_event(EventType t, ClOrdId id, const OrderIntent& in, Timestamp now) const;
@@ -148,6 +162,14 @@ class TradingEngine {
   std::unordered_map<std::uint64_t, std::int64_t> order_reserved_;  // clordid -> its contribution
   std::uint64_t md_count_ = 0;   // applied market-data messages (for throttled on_market_data logs)
   std::uint64_t sig_count_ = 0;  // strategy signals fired (for throttled logging)
+
+  // Market-data recovery (opt-in). The MarketDataHandler is the single owner of sequence/gap/
+  // duplicate detection; the engine orchestrates recovery through this port and gates the strategy
+  // on an open gap so it never trades a book it knows is incomplete.
+  RecoveryLink* recovery_link_ = nullptr;
+  std::unordered_set<std::uint16_t> out_of_sync_channels_;  // channels with an unhealed gap
+  std::uint64_t gaps_detected_ = 0;   // MarketDataHandler gaps observed
+  std::uint64_t md_recovered_ = 0;    // market-data messages backfilled via the recovery link
 
   StageTimers timers_;
   std::uint64_t tick_start_ns_ = 0;  // tick-received timestamp, for tick-to-trade
