@@ -38,6 +38,11 @@ struct EngineConfig {
   RiskLimits risk_limits{};
   std::unordered_set<std::uint32_t> restricted{}; // Empty Set for storing the Instrument
   std::uint16_t engine_id = 0;  // high bits of every ClOrdId this engine mints (0 => legacy ids)
+  // Safety circuit breaker: after this many CONSECUTIVE rate-limit rejections with no admitted
+  // order in between, auto-arm the kill switch — a runaway strategy flooding past the rate limit
+  // halts the desk. 0 disables it (the default), so existing behaviour is unchanged. There is no
+  // auto-disarm: an operator must investigate and re-arm.
+  std::uint32_t kill_on_consecutive_rate_rejects = 0;
 };
 
 // The orchestrator and single writer. It owns all engine state and is the only mutator; the
@@ -70,6 +75,7 @@ class TradingEngine {
   bool feed_in_sync() const { return out_of_sync_channels_.empty(); }
   std::uint64_t gaps_detected() const { return gaps_detected_; }
   std::uint64_t md_recovered() const { return md_recovered_; }
+  std::uint32_t consecutive_rate_rejects() const { return consecutive_rate_rejects_; }  // runaway breaker
   std::uint64_t md_expected_seq(ChannelId ch) const { return mdh_.expected_seq(ch); }
 
   // Step 2 of recovery: reconcile replayed state against the exchange's live orders (an Order Mass
@@ -113,6 +119,7 @@ class TradingEngine {
   void on_signal(const Signal& sig);          // L1 synchronous output path
   void on_signal_pipelined(const Signal& sig);  // L2 async output path
   void recover_gap(ChannelId channel, std::uint64_t from, std::uint64_t to);  // backfill a MD gap
+  void note_risk_reject(RiskReject reason);  // runaway circuit breaker: may auto-arm the kill switch
   void on_exec_report(const proto::ReportMessage& r);
   std::optional<Price> mid_of(InstrumentId id);
   EngineEvent order_event(EventType t, ClOrdId id, const OrderIntent& in, Timestamp now) const;
@@ -170,6 +177,7 @@ class TradingEngine {
   std::unordered_set<std::uint16_t> out_of_sync_channels_;  // channels with an unhealed gap
   std::uint64_t gaps_detected_ = 0;   // MarketDataHandler gaps observed
   std::uint64_t md_recovered_ = 0;    // market-data messages backfilled via the recovery link
+  std::uint32_t consecutive_rate_rejects_ = 0;  // runaway circuit breaker (see EngineConfig)
 
   StageTimers timers_;
   std::uint64_t tick_start_ns_ = 0;  // tick-received timestamp, for tick-to-trade

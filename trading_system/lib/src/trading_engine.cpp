@@ -15,7 +15,8 @@
 namespace brindco {
 
 namespace {
-constexpr std::uint8_t kKillReason = 255;
+constexpr std::uint8_t kKillReason = 255;           // order rejected BECAUSE the kill is armed
+constexpr std::uint8_t kKillCauseRunaway = 1;        // KillActivated cause: auto-trip on a runaway
 std::uint8_t side_code(Side s) { return s == Side::Buy ? 0u : 1u; }
 Side side_from_code(std::uint8_t c) { return c == 0 ? Side::Buy : Side::Sell; }
 }  // namespace
@@ -140,6 +141,26 @@ void TradingEngine::recover_gap(ChannelId channel, std::uint64_t from, std::uint
   if (msgs.size() >= need) out_of_sync_channels_.erase(channel.value);  // gap healed
 }
 
+// Runaway circuit breaker. A strategy bug that floods orders hits the risk rate limit; each such
+// rejection lands here. After kill_on_consecutive_rate_rejects of them in a row (any admitted order
+// resets the streak), auto-arm the kill switch: set the flag — which blocks every subsequent order
+// immediately — and journal WHY, so the audit trail explains the halt. No auto-disarm; an operator
+// re-arms after investigating. We do NOT run the heavy cancel-open-orders path reentrantly here —
+// that stays in the manual arm_kill(); this just stops new flow.
+void TradingEngine::note_risk_reject(RiskReject reason) {
+  if (reason != RiskReject::Rate) return;                 // only the rate wall signals a runaway
+  if (cfg_.kill_on_consecutive_rate_rejects == 0) return;  // breaker disabled (default)
+  ++consecutive_rate_rejects_;
+  if (consecutive_rate_rejects_ < cfg_.kill_on_consecutive_rate_rejects) return;
+  if (kill_.armed()) return;                               // already halted
+  kill_.arm();
+  EngineEvent ev{};
+  ev.type = EventType::KillActivated;
+  ev.reason = kKillCauseRunaway;
+  ev.ts = clock_.now().ns;
+  journal_event(ev);
+}
+
 void TradingEngine::on_signal(const Signal& sig) {
   if (pipelined()) { on_signal_pipelined(sig); return; }  // L2/L3 async output path
 
@@ -184,6 +205,7 @@ void TradingEngine::on_signal(const Signal& sig) {
       EngineEvent ev = order_event(EventType::OrderRiskRejected, id, intent, now);
       ev.reason = reason;
       journal_event(ev);
+      note_risk_reject(verdict.error());  // runaway breaker may auto-arm the kill from here
       continue;
     }
 
@@ -203,6 +225,7 @@ void TradingEngine::on_signal(const Signal& sig) {
     oms_.mark_sent(id);
     // Tell recover module to add this order in sent list for tracking
     recovery_.note_sent(id);
+    consecutive_rate_rejects_ = 0;  // a healthy admit breaks the runaway streak
     // Place order id in temporary array
     to_send[n_send++] = id;
 
@@ -258,6 +281,7 @@ void TradingEngine::on_signal_pipelined(const Signal& sig) {
       EngineEvent ev = order_event(EventType::OrderRiskRejected, id, intent, now);
       ev.reason = reason;
       publish_journal_only(ev);
+      note_risk_reject(verdict.error());  // runaway breaker may auto-arm the kill from here
       continue;
     }
     if (kill_.armed()) {  // structurally unbypassable: checked before any order is published
@@ -275,6 +299,7 @@ void TradingEngine::on_signal_pipelined(const Signal& sig) {
     recovery_.note_sent(id);
     gateway_.mark_already_sent(id);
     reserve_inflight(id, leg.instrument, leg.side, leg.qty);
+    consecutive_rate_rejects_ = 0;  // a healthy admit breaks the runaway streak
 
     proto::OrderMessage m{};
     m.clordid = id;
