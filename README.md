@@ -67,3 +67,4 @@ and the 5.7/5.8 analyses are written up. L1/L2/L3 are opt-in and never disturb D
 - **`docs/lab_notebook.md`** — the full 5.5 experiment log, every round with hypothesis → change →
   measured result, including the dead ends.
 - **`docs/ARCHITECTURE.md`** — the design of record. **`docs/PLAN.md`** — the phase plan.
+# hft
