@@ -1,6 +1,6 @@
-# Brindco EMSX
+# EMSX
 
-An in-house execution management system and trading engine, built for the Brindco MTS
+An in-house execution management system and trading engine, built for the MTS
 case. One engine, made to earn trust twice: first **safe** (correct under failure), then
 **fast** (tick-to-trade measured and optimised).
 
